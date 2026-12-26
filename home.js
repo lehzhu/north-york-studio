@@ -17,7 +17,7 @@ window.addEventListener("mousemove", (e) => {
   targetY = (e.clientY / window.innerHeight - 0.5) * 2;
 });
 
-window.addEventListener("mouseleave", () => {
+document.documentElement.addEventListener("mouseleave", () => {
   if (inputMode === "mouse") {
     targetX = 0;
     targetY = 0;
@@ -108,6 +108,7 @@ video.play().catch(() => {});
 volBtn.addEventListener("click", (e) => {
   e.stopPropagation();
   video.muted = !video.muted;
+  video.play().catch(() => {});
   volOff.classList.toggle("hidden", !video.muted);
   volOn.classList.toggle("hidden", video.muted);
 });

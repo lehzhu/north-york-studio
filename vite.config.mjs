@@ -11,5 +11,11 @@ export default defineConfig({
       }
     }
   },
-  publicDir: "public"
+  publicDir: "public",
+  server: {
+    // The Worker serves the video from R2, so borrow the live copy in local dev.
+    proxy: {
+      "/media": { target: "https://northyorkstudio.com", changeOrigin: true }
+    }
+  }
 });

@@ -4,13 +4,13 @@ Fullscreen parallax video homepage deployed to Cloudflare Workers with video hos
 
 ## How it works
 
-The homepage plays a looping video scaled to 130% of the viewport. Moving the cursor shifts the visible frame in the opposite direction, creating a subtle parallax effect. Audio is muted by default with a toggle in the top-right corner.
+The homepage plays a looping video scaled to 130% of the viewport. Moving the cursor shifts the visible frame in the opposite direction, creating a subtle parallax effect. A poster frame shows until the video starts. Audio is muted by default with a toggle in the top-right corner.
 
 ## Architecture
 
 - **Site**: Vite build → Cloudflare Workers Static Assets
-- **Video**: Hosted on Cloudflare R2 (`nys-media` bucket)
-- **Routing**: Cloudflare Worker routes `northyorkstudio.com` → `home.html`, `terry.northyorkstudio.com` → `index.html`
+- **Video**: Hosted on Cloudflare R2 (`nys-media` bucket), streamed by the Worker at `/media/video1.mp4`
+- **Routing**: Cloudflare Worker routes `northyorkstudio.com` → `home.html`, `terry.northyorkstudio.com` → `index.html`. HTTP and `www` redirect to `https://northyorkstudio.com`
 
 ## Commands
 
@@ -19,6 +19,8 @@ The homepage plays a looping video scaled to 130% of the viewport. Moving the cu
 - `npm run deploy` — build + deploy to Cloudflare
 
 ## Deployment
+
+Requires Node 22.19 or newer. Pushing to GitHub does not deploy this site.
 
 1. `npx wrangler login`
 2. `npm run deploy`

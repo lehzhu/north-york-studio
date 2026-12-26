@@ -1,3 +1,5 @@
+const CANONICAL_HOST = "northyorkstudio.com";
+
 const TERRY_HOSTS = new Set([
   "terry.northyorkstudio.com"
 ]);
@@ -7,16 +9,75 @@ const HOME_HOSTS = new Set([
   "www.northyorkstudio.com"
 ]);
 
-function assetRequest(url, path) {
+const VIDEO_PATH = "/media/video1.mp4";
+const VIDEO_KEY = "video1.mp4";
+
+function assetRequest(request, url, path) {
   const assetUrl = new URL(url);
   assetUrl.pathname = path;
   assetUrl.search = "";
-  return new Request(assetUrl.toString(), {
-    method: "GET",
-    headers: {
-      accept: "text/html"
-    }
+  // Keep the original headers so conditional requests can return 304.
+  return new Request(assetUrl.toString(), request);
+}
+
+function contentRange(range, size) {
+  const start = range.suffix !== undefined ? Math.max(0, size - range.suffix) : range.offset ?? 0;
+  const length = range.suffix !== undefined ? size - start : range.length ?? size - start;
+  const end = Math.min(start + length, size) - 1;
+  return { start, end, length: end - start + 1 };
+}
+
+async function serveVideo(request, env) {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
+  }
+
+  const headers = new Headers({
+    "accept-ranges": "bytes",
+    "cache-control": "public, max-age=86400"
   });
+
+  if (request.method === "HEAD") {
+    const head = await env.nys_media.head(VIDEO_KEY);
+    if (!head) return new Response(null, { status: 404 });
+    head.writeHttpMetadata(headers);
+    headers.set("etag", head.httpEtag);
+    headers.set("content-length", String(head.size));
+    if (!headers.has("content-type")) headers.set("content-type", "video/mp4");
+    return new Response(null, { headers });
+  }
+
+  const wantsRange = request.headers.has("range");
+  let object;
+  try {
+    object = await env.nys_media.get(VIDEO_KEY, {
+      onlyIf: request.headers,
+      range: wantsRange ? request.headers : undefined
+    });
+  } catch (error) {
+    // R2 throws when the requested range starts past the end of the file.
+    if (wantsRange) return new Response("Range not satisfiable", { status: 416 });
+    throw error;
+  }
+  if (!object) return new Response("Not found", { status: 404 });
+
+  object.writeHttpMetadata(headers);
+  headers.set("etag", object.httpEtag);
+  if (!headers.has("content-type")) headers.set("content-type", "video/mp4");
+  headers.set("cache-control", "public, max-age=86400");
+
+  // A failed precondition returns metadata without a body.
+  if (!object.body) return new Response(null, { status: 304, headers });
+
+  if (wantsRange && object.range) {
+    const { start, end, length } = contentRange(object.range, object.size);
+    headers.set("content-range", `bytes ${start}-${end}/${object.size}`);
+    headers.set("content-length", String(length));
+    return new Response(object.body, { status: 206, headers });
+  }
+
+  headers.set("content-length", String(object.size));
+  return new Response(object.body, { headers });
 }
 
 export default {
@@ -24,14 +85,26 @@ export default {
     const url = new URL(request.url);
     const hostname = url.hostname.toLowerCase();
     const pathname = url.pathname;
+    const isHome = HOME_HOSTS.has(hostname);
+    const isTerry = TERRY_HOSTS.has(hostname);
+
+    if ((isHome && hostname !== CANONICAL_HOST) || ((isHome || isTerry) && url.protocol === "http:")) {
+      url.protocol = "https:";
+      if (isHome) url.hostname = CANONICAL_HOST;
+      return Response.redirect(url.toString(), 301);
+    }
+
+    if (pathname === VIDEO_PATH) {
+      return serveVideo(request, env);
+    }
 
     if (pathname === "/" || pathname === "/index.html") {
-      if (HOME_HOSTS.has(hostname)) {
-        return env.ASSETS.fetch(assetRequest(url, "/home.html"));
+      if (isHome) {
+        return env.ASSETS.fetch(assetRequest(request, url, "/home"));
       }
 
-      if (TERRY_HOSTS.has(hostname) || hostname.endsWith(".workers.dev")) {
-        return env.ASSETS.fetch(assetRequest(url, "/index.html"));
+      if (isTerry || hostname.endsWith(".workers.dev")) {
+        return env.ASSETS.fetch(assetRequest(request, url, "/"));
       }
     }
 
