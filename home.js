@@ -101,7 +101,15 @@ requestAnimationFrame(tick);
 
 /* ── Video autoplay ────────────────────────────── */
 
-video.play().catch(() => {});
+// Browsers only autoplay muted video. Retry when it is ready or the tab returns.
+function startVideo() {
+  if (video.paused && !document.hidden) video.play().catch(() => {});
+}
+
+startVideo();
+video.addEventListener("canplay", startVideo);
+document.addEventListener("visibilitychange", startVideo);
+window.addEventListener("pageshow", startVideo);
 
 /* ── Volume toggle ─────────────────────────────── */
 
