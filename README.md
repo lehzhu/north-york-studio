@@ -20,7 +20,9 @@ The homepage plays a looping video scaled to 130% of the viewport. Moving the cu
 
 ## Deployment
 
-Requires Node 22.19 or newer. Pushing to GitHub does not deploy this site.
+Every push to `main` deploys automatically through Cloudflare Workers Builds (build `npm run build`, deploy `npx wrangler deploy`).
+
+To deploy by hand instead, with Node 22.19 or newer:
 
 1. `npx wrangler login`
 2. `npm run deploy`
