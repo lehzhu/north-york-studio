@@ -1,5 +1,5 @@
 import { ITEMS } from "../site/content.js";
-import { frames, opens } from "./frames.js";
+import { frames } from "./frames.js";
 import { toronto } from "./weather.js";
 
 const CANONICAL_HOST = "northyorkstudio.com";
@@ -98,11 +98,18 @@ async function serveWeather() {
   }
 }
 
-// Each project's site is asked at most every five minutes whether it can open inside the homepage
-const ask = (url, init) => fetch(url, { ...init, cf: { cacheTtl: 300, cacheEverything: true } });
+// Which projects can open inside the homepage. They're asked at most every five minutes, and what's kept is the answer, never their
+// pages: Cloudflare goes on giving a page its old headers until the page itself changes, and it's the headers that say
+async function whichOpen(context) {
+  const cache = globalThis.caches?.default, key = new Request(`https://${CANONICAL_HOST}/frames.json`), kept = await cache?.match(key);
+  if (kept) return kept.json();
+  const ids = await frames((url, init) => fetch(url, { ...init, cache: "no-store" }));
+  if (cache) context.waitUntil(cache.put(key, Response.json(ids, { headers: { "cache-control": "public, max-age=300" } })));
+  return ids;
+}
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, context) {
     const url = new URL(request.url);
     const hostname = url.hostname.toLowerCase();
     const pathname = url.pathname;
@@ -120,14 +127,14 @@ export default {
     }
 
     if (isHome && pathname === "/frames.json") {
-      return Response.json(await frames(ask), { headers: { "cache-control": "public, max-age=300" } });
+      return Response.json(await whichOpen(context), { headers: { "cache-control": "public, max-age=60" } });
     }
 
     // /curl is the homepage with Curl open in it. If it can't open there, you go to its own site
     const item = isHome && ITEMS.find((q) => pathname === `/${q.id}` || pathname === `/${q.id}/`);
     if (item) {
       if (pathname.endsWith("/")) return Response.redirect(`${url.origin}/${item.id}`, 301);
-      return (await opens(item, ask)) ? env.ASSETS.fetch(assetRequest(request, url, "/home")) : Response.redirect(item.href, 302);
+      return (await whichOpen(context)).includes(item.id) ? env.ASSETS.fetch(assetRequest(request, url, "/home")) : Response.redirect(item.href, 302);
     }
 
     const media = MEDIA.get(pathname);
