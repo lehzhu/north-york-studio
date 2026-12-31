@@ -2,6 +2,7 @@ import { cpSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } f
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import { ITEMS } from "./site/content.js";
+import { toronto } from "./src/weather.js";
 
 // The homepage is built by script. Without it (a search engine, a link preview, a blocked bundle) you still get the whole list:
 // it's written into the HTML here, from the same content.
@@ -23,6 +24,16 @@ const plain = {
   }
 };
 
+// In local dev there's no Worker to ask about the weather, so the dev server answers
+const weather = {
+  name: "nys-weather",
+  configureServer(server) {
+    server.middlewares.use("/weather.json", (request, response) => {
+      toronto().then((now) => [200, now], (error) => [503, { error: error.message }]).then(([code, body]) => { response.writeHead(code, { "content-type": "application/json" }); response.end(JSON.stringify(body)); });
+    });
+  }
+};
+
 // `vite build --mode preview` makes one self-contained page, to be looked at anywhere: only the homepage, with relative paths, and
 // the music beside it (preview-media/, which isn't in git).
 const preview = {
@@ -30,7 +41,7 @@ const preview = {
   transformIndexHtml(html) {
     return html
       .replace("<title>North York Studio</title>", `<title>North York Studio homepage</title>
-    <meta name="claude:search" content="A studio homepage with a skateboarder who never stops: he does the same trick over and over while cones, rails and ramps keep arriving like a platform game. Point at a project and he changes trick; click it and it opens. There are two versions and each visit gets the other one: a night street with a lit plaza sign listing the projects, and a round fisheye lens on white, or on black in dark mode, with the list wrapped round it. Reload to swap.">`)
+    <meta name="claude:search" content="A studio homepage with a skateboarder who never stops: he does the same trick over and over, in Toronto's real weather and daylight, while cones, rails and ramps keep arriving like a platform game. Point at a project and he changes trick; click it and it opens. There are two versions and each visit gets the other one: a street with a plaza sign listing the projects, and a round fisheye lens on white, or on black in dark mode, with the list wrapped round it. Reload to swap.">`)
       .replace(/\n\s*<link rel="canonical"[^>]*>|\n\s*<meta property="og:[^>]*>|\n\s*<meta name="twitter:[^>]*>/g, "");
   },
   closeBundle() {
@@ -46,7 +57,7 @@ const preview = {
 
 export default defineConfig(({ mode }) => ({
   base: mode === "preview" ? "./" : "/",
-  plugins: mode === "preview" ? [plain, preview] : [plain],
+  plugins: mode === "preview" ? [plain, preview] : [plain, weather],
   build: {
     target: "es2022",
     cssTarget: ["chrome111", "safari16.4", "firefox114"],

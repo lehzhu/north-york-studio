@@ -1,3 +1,5 @@
+import { toronto } from "./weather.js";
+
 const CANONICAL_HOST = "northyorkstudio.com";
 
 const TERRY_HOSTS = new Set([
@@ -83,6 +85,17 @@ async function serveMedia(request, env, { key, type }) {
   return new Response(object.body, { headers });
 }
 
+// Asked for by the homepage every ten minutes. Cloudflare keeps Environment Canada's answers for five, so however many people are
+// looking, it's only asked now and then
+async function serveWeather() {
+  try {
+    const now = await toronto((url, init) => fetch(url, { ...init, cf: { cacheTtl: 300, cacheEverything: true } }));
+    return Response.json(now, { headers: { "cache-control": "public, max-age=300" } });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 503, headers: { "cache-control": "no-store" } });
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -95,6 +108,10 @@ export default {
       url.protocol = "https:";
       if (isHome) url.hostname = CANONICAL_HOST;
       return Response.redirect(url.toString(), 301);
+    }
+
+    if (isHome && pathname === "/weather.json") {
+      return serveWeather();
     }
 
     const media = MEDIA.get(pathname);

@@ -1,23 +1,22 @@
-/* Blue hour. The street's colours are the film's: its sky, its street lamps, its lit windows. The sign is lit from inside, so its
-   colours are the tenants'. --h is a hundredth of the sign's own height, more or less: everything on it is measured in that. */
+/* Blue hour. The sign is lit from inside after dark (--lit, 0 to 1), so then its colours glow; by day it's only plastic. Where it goes
+   and how big it is comes from index.js: --x, --y, --w and --t, its left, top, width and height. --h is a hundredth or so of that
+   height, and everything on it is measured in those, or in its own panel's size. */
 .blue-hour {
-  --h: .87cqh; color: #fff; font: 900 clamp(13px, 1.9cqh, 17px)/1.3 Overpass, "Highway Gothic", "Helvetica Neue", sans-serif;
-  .switches { left: calc(3cqw - 10px); top: calc(3.6cqh - 10px); }
+  --lit: 0; --cover: 0; color: #fff; font: 900 clamp(13px, 1.9cqh, 17px)/1.3 Overpass, "Highway Gothic", "Helvetica Neue", sans-serif; transition: color .8s; &.light { color: #14181d; }
+  .switches { left: calc(3cqw - 10px); top: calc(3.6cqh - 10px); --card: #fbf8ee; --on: #1d1b17; } .card { border: 3px solid #2c2927; border-radius: 8px; } .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-  .pylon { position: absolute; right: 4cqw; top: 6cqh; bottom: -2cqh; width: 40cqw; display: flex; flex-direction: column; align-items: center; filter: drop-shadow(0 0 5cqh rgb(255 214 150 / .2)); will-change: transform; }
-  /* the light it throws on the night round it */
-  .pylon::before { content: ""; position: absolute; left: -22%; right: -22%; top: -14%; height: calc(108 * var(--h)); background: radial-gradient(closest-side, rgb(255 214 156 / .2), rgb(255 200 140 / .07) 62%, transparent); }
-  .post { position: absolute; top: calc(5 * var(--h)); bottom: 0; width: 1.8cqw; background: linear-gradient(90deg, #14181d, #59626c 36%, #3c444d 62%, #101418); } .post:nth-of-type(1) { left: 9%; } .post:nth-of-type(2) { right: 9%; }
-  .top { position: relative; margin: 0; height: calc(11 * var(--h)); padding: 0 3cqw; display: flex; align-items: center; gap: .3em; background: linear-gradient(#ffe07a, #ffc93c); border: calc(.55 * var(--h)) solid #1d1b1b; border-radius: calc(6 * var(--h)) calc(6 * var(--h)) calc(1.4 * var(--h)) calc(1.4 * var(--h)); box-shadow: inset 0 0 calc(3 * var(--h)) #fff8; font-weight: 400; white-space: nowrap; line-height: 1; /* no font shorthand on .ny or .skate: the minifier folds the stretch into it, which no browser accepts */
-    .ny { font-family: "Archivo Variable", "Arial Black", sans-serif; font-weight: 900; font-size: calc(5.3 * var(--h)); line-height: 1; font-stretch: 122%; letter-spacing: -.02em; color: #1a4e52; } .st { font: 400 calc(7 * var(--h))/1 Yellowtail, cursive; color: #d3291f; transform: rotate(-4deg) translateY(.05em); } }
+  .pylon { --h: calc(var(--t) / 61); position: absolute; left: var(--x); top: var(--y); width: var(--w); bottom: -4cqh; will-change: transform; }
+  .post { position: absolute; top: calc(4 * var(--h)); bottom: 0; width: clamp(9px, calc(2.6 * var(--h)), 26px); background: linear-gradient(90deg, #14181d, #59626c 36%, #3c444d 62%, #101418); filter: brightness(calc(1.5 - .5 * var(--lit))); } .post:nth-of-type(1) { left: 9%; } .post:nth-of-type(2) { right: 9%; }
 
-  .cabinet { position: relative; box-sizing: border-box; width: 100%; padding: calc(.7 * var(--h)); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: calc(14 * var(--h)) repeat(3, calc(11.6 * var(--h))) calc(9.8 * var(--h)); gap: calc(.55 * var(--h)); background: linear-gradient(90deg, #1f1d1e, #56504d 8%, #3d3837 50%, #56504d 92%, #1f1d1e); border-radius: calc(.6 * var(--h)); }
-  .item { position: relative; display: grid; place-items: center; overflow: hidden; text-align: center; container-type: size; isolation: isolate; transition: filter .2s; filter: brightness(.95) saturate(.97);
+  .cabinet { position: relative; box-sizing: border-box; width: 100%; height: var(--t); padding: calc(.7 * var(--h)); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: 14fr repeat(3, minmax(0, 11.6fr)) minmax(0, 9.8fr); gap: calc(.55 * var(--h)); background: linear-gradient(90deg, #1f1d1e, #56504d 8%, #3d3837 50%, #56504d 92%, #1f1d1e); border-radius: calc(.6 * var(--h)); box-shadow: 0 0 calc(2 * var(--h)) rgb(255 232 196 / calc(.22 * var(--lit)));
+    /* what's settled on top of it */
+    &::before { content: ""; position: absolute; left: .4%; right: .4%; bottom: 100%; height: calc(1.7 * var(--h) * var(--cover)); background: linear-gradient(#fff, #dfe7f0); border-radius: calc(1.6 * var(--h)) calc(1.2 * var(--h)) 0 0; filter: brightness(calc(1 - .45 * var(--lit))); } }
+  .item { position: relative; display: grid; place-items: center; overflow: hidden; text-align: center; container-type: size; isolation: isolate; transition: filter .2s; filter: brightness(calc(1 - .05 * var(--lit))) saturate(calc(.9 + .07 * var(--lit)));
     /* tubes behind acrylic: brighter along the middle */
-    &::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 42%, rgb(255 255 255 / .2), transparent 60%), linear-gradient(rgb(0 0 0 / .1), transparent 14% 84%, rgb(0 0 0 / .16)); pointer-events: none; } }
+    &::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 42%, rgb(255 255 255 / .2), transparent 60%), linear-gradient(rgb(0 0 0 / .1), transparent 14% 84%, rgb(0 0 0 / .16)); opacity: calc(.35 + .65 * var(--lit)); pointer-events: none; } }
   &.chosen .item { filter: brightness(.76) saturate(.9); }
   .item.riding, &.chosen .item.riding { filter: brightness(1.1) saturate(1.05); }
-  .item.on, &.chosen .item.on { filter: brightness(1.16) saturate(1.1); animation: strike .32s steps(1); box-shadow: 0 0 0 calc(.45 * var(--h)) #fff, 0 0 calc(4 * var(--h)) calc(.6 * var(--h)) rgb(255 236 190 / .75); z-index: 2; }
+  .item.on, &.chosen .item.on { filter: brightness(1.16) saturate(1.1); animation: strike .32s steps(1); box-shadow: 0 0 0 calc(.45 * var(--h)) #fff, 0 0 calc(2.4 * var(--h)) rgb(255 236 190 / calc(.6 * var(--lit))); z-index: 2; }
   .lettering { position: relative; white-space: nowrap; line-height: 1; z-index: 1; }
 
   .skate { grid-column: span 12; background: #2f6f73 repeating-linear-gradient(1deg, rgb(255 255 255 / .05) 0 1px, transparent 1px 7px); color: #f6ecd4; .lettering { font-family: "Archivo Variable", "Arial Black", sans-serif; font-weight: 900; font-size: min(84cqh, 19cqw); font-stretch: 125%; letter-spacing: -.03em; text-transform: uppercase; } }
@@ -35,13 +34,7 @@
   a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; z-index: 3; } .wait { position: absolute; left: 3cqw; bottom: 4cqh; margin: 0; font-size: 15px; }
 }
 @keyframes strike { 0%, 26% { filter: brightness(.5); } 12%, 40% { filter: brightness(1.35); } }
-/* on a phone he has the top of the street, and the sign fills the rest */
-@container site (max-aspect-ratio: 1.15) {
-  .blue-hour { .switches { left: 8px; top: 4px; }
-    .pylon { left: 14px; right: 14px; width: auto; top: 43cqh; bottom: 0; padding-bottom: 14px; } .pylon::before { display: none; } .post { width: 13px; } .top { flex: none; height: 44px; padding: 0 20px; border-width: 3px; border-radius: 23px 23px 6px 6px; .ny { font-size: 20px; } .st { font-size: 28px; } }
-    .cabinet { padding: 4px; gap: 3px; grid-template-rows: 1.2fr repeat(4, minmax(0, 1fr)); flex: 1 1 0; min-height: 0; max-height: 44cqh; } }
-}
-@container site (max-aspect-ratio: 1.15) and (max-height: 600px) { .blue-hour { .pylon { top: 42cqh; padding-bottom: 9px; } .top { height: 37px; .ny { font-size: 17px; } .st { font-size: 24px; } } } }
+@container site (max-aspect-ratio: 1.35) { .blue-hour .switches { left: 8px; top: 4px; } }
 @media (prefers-reduced-motion: reduce) { .blue-hour .item { animation: none !important; } }
 
-#site[data-look="blue-hour"] { background: linear-gradient(#2a5c98, #213e6f 55%, #14233f); }
+#site[data-look="blue-hour"] { background: linear-gradient(#2a5c98, #213e6f 55%, #14233f); } [data-day] #site[data-look="blue-hour"] { background: linear-gradient(#a9c0d8, #d3dde5 60%, #8b8f94 78%); }

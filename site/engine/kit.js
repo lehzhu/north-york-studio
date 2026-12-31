@@ -1,5 +1,5 @@
-// Pieces of North York that both versions are built from: surfaces painted on the spot, sprites, and belts that bring things round
-// again once they've gone past.
+// Pieces of North York that both versions are built from: surfaces painted on the spot, flat pictures, and rows of things that come
+// round again once they've gone past.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -16,13 +16,12 @@ export function speckle(x, w, h, amount, seed = 1) { const r = dice(seed), d = x
 export function blotches(x, w, h, n, colours, r0, r1, seed) { const r = dice(seed); for (let i = 0; i < n; i++) { const a = r() * w, b = r() * h, q = r0 + r() * (r1 - r0), c = pick(r, colours); for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { if (a + dx + q < 0 || a + dx - q > w || b + dy + q < 0 || b + dy - q > h) continue; const g = x.createRadialGradient(a + dx, b + dy, 0, a + dx, b + dy, q); g.addColorStop(0, c); g.addColorStop(1, c.replace(/[\d.]+\)$/, '0)')); x.fillStyle = g; x.fillRect(a + dx - q, b + dy - q, q * 2, q * 2); } } }
 export function cracks(x, w, h, n, colour, seed) { const r = dice(seed); x.strokeStyle = colour; for (let i = 0; i < n; i++) { let a = r() * w, b = r() * h, t = r() * 6.28; x.lineWidth = 0.7 + r() * 1.6; x.beginPath(); x.moveTo(a, b); for (let k = 0; k < 14 + r() * 20; k++) { t += (r() - 0.5) * 1.1; a += Math.cos(t) * 14; b += Math.sin(t) * 14; x.lineTo(a, b); } x.stroke(); } }
 
-// ---- a belt: things standing along the road, coming round again. long: how far apart the same thing is from itself. behind: how far
-// back it goes before it's sent round to the front, which has to be out of sight, or you'd see it vanish. sweep.cjs and pops.cjs check
+// ---- things standing along the road, coming round again. long: how far apart the same thing is from itself. behind: how far
+// back it goes before it's sent round to the front, which has to be out of sight, or you'd see it vanish
 export const round = (x, far, long, behind) => ((((x - far + behind) % long) + long) % long) - behind;
-export function belt(long, behind) { const list = []; return { list, add(object, x) { list.push({ object, x }); return object; }, move(far) { for (const q of list) q.object.position.x = round(q.x, far, long, q.back ?? behind); } }; }
 // The same solid thing over and over, drawn in one go. parts: [[geometry or a few, material], ...]. spots: { x, y, z, turn, size, long, back }
 export function row(parts, spots, { long, back, shadow = true } = {}) {
-  const g = new THREE.Group(), all = parts.map(([geo, mat]) => { const m = new THREE.InstancedMesh(Array.isArray(geo) ? mergeGeometries(geo) : geo, mat, spots.length); m.castShadow = m.receiveShadow = shadow; m.frustumCulled = false; g.add(m); return m; });
+  const g = new THREE.Group(); g.userData.spots = spots; const all = parts.map(([geo, mat]) => { const m = new THREE.InstancedMesh(Array.isArray(geo) ? mergeGeometries(geo) : geo, mat, spots.length); m.castShadow = m.receiveShadow = shadow; m.frustumCulled = false; g.add(m); return m; });
   const at = new THREE.Matrix4(), place = new THREE.Vector3(), turn = new THREE.Quaternion(), size = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   g.userData.move = (far) => { spots.forEach((q, i) => { at.compose(place.set(round(q.x, far, q.long ?? long, q.back ?? back), q.y ?? 0, q.z), turn.setFromAxisAngle(up, q.turn ?? 0), q.size ? size.set(...q.size) : size.set(1, 1, 1)); for (const m of all) m.setMatrixAt(i, at); }); for (const m of all) m.instanceMatrix.needsUpdate = true; }; g.userData.move(0); return g;
 }
@@ -40,13 +39,10 @@ export function cards(map, { tone = false, fog = true, alphaTest = 0.4, unlit = 
 export const TREE = (i) => [i / 4, 0, 1 / 4, 1]; // the four trees in trees-*.webp; each picture is 8.4 m wide and 8.6 m tall
 export const treeSize = (s) => ({ w: 8.4 * s, h: 8.6 * s });
 
-export const glowMap = () => painted(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.12, 'rgba(255,255,255,.55)'); g.addColorStop(0.35, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
-export function glow(map, colour, size, strength = 1) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: colour, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: strength, toneMapped: false, fog: false })); s.scale.setScalar(size); return s; }
-
 // the dark right under the board that lamps and suns miss
 export function contact(strength = 0.6) {
   const map = painted(128, 64, (x) => { x.scale(1, 0.5); const g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, `rgba(0,0,0,${strength})`); g.addColorStop(0.55, `rgba(0,0,0,${strength * 0.42})`); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }), m = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.6), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.006; m.renderOrder = 2;
-  m.userData.under = (h, floor = 0) => { m.position.y = floor + 0.006; m.material.opacity = Math.max(0, 1 - (h - floor) / 0.75) ** 1.6; m.scale.setScalar(1 + (h - floor) * 0.7); }; return m;
+  m.userData.under = (h, floor = 0, much = 1) => { m.position.y = floor + 0.006; m.material.opacity = Math.max(0, 1 - (h - floor) / 0.75) ** 1.6 * much; m.scale.setScalar(1 + (h - floor) * 0.7); }; return m;
 }
 // ---- things to skate, to the size the takes were recorded with. They stand at x = 0 and stretch forward; his line is z = 0
 export function wedge({ long, high }, wide, mat) {

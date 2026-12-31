@@ -1,5 +1,5 @@
 @layer base {
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #10213f; } html[data-look="fisheye"], html[data-look="fisheye"] body { background: #fff; } html[data-look="fisheye"][data-dark], html[data-look="fisheye"][data-dark] body { background: #000; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #10213f; } html[data-day], html[data-day] body { background: #b9cbdd; } html[data-look="fisheye"], html[data-look="fisheye"] body { background: #fff; } html[data-look="fisheye"][data-dark], html[data-look="fisheye"][data-dark] body { background: #000; }
   body { -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
   #site { position: relative; height: 100%; overflow: clip; container: site / size; } /* clip, not hidden: bringing something into view mustn't be able to shove the page about */
   #world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transition: opacity .5s; }
@@ -8,7 +8,14 @@
   .page.dressing > :not(.wait) { visibility: hidden; } /* until its lettering has arrived */
   .item { color: inherit; text-decoration: none; -webkit-touch-callout: none; }
 
-  .switches { position: absolute; display: flex; }
+  .switches { position: absolute; display: flex; z-index: 6; --card: #fff; --on: #101112; }
+  /* the weather: a card that drops from its sign while you're on either */
+  .outside { position: relative; .menu { position: absolute; top: 100%; left: -8px; visibility: hidden; opacity: 0; transform: translateY(-4px); transition: opacity .16s, transform .16s, visibility 0s .16s; } &:is(:hover, .open) .menu { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; } }
+  @media (hover: none) { .outside:not(.open) .menu { visibility: hidden; opacity: 0; } }
+  .card { width: 380px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 14px clamp(9px, 3vw, 14px) 11px; display: grid; gap: 12px; background: var(--card); color: var(--on); border-radius: 12px; box-shadow: 0 6px 28px rgb(0 0 0 / .22); font: 600 14px/1.3 "National Park Variable", Overpass, system-ui, sans-serif; > a { font-size: 12px; color: inherit; opacity: .62; } }
+  .now { display: flex; align-items: center; .choice { flex: none; } }
+  .group { small { font-size: 13px; opacity: .75; margin-left: 10px; } > span { display: block; font-size: 13px; opacity: .75; margin: 0 0 5px 2px; } > div { display: flex; flex-wrap: wrap; gap: 4px; } }
+  .choice { all: unset; box-sizing: border-box; min-height: 32px; padding: 0 clamp(7px, 2.1vw, 11px); display: inline-grid; place-items: center; border-radius: 99px; cursor: pointer; box-shadow: inset 0 0 0 1.5px rgb(128 128 128 / .38); &:hover { box-shadow: inset 0 0 0 1.5px currentColor; } &[aria-pressed="true"] { background: var(--on); color: var(--card); box-shadow: none; } &:focus-visible { outline: 2px solid; outline-offset: 2px; } }
   .switch { all: unset; box-sizing: border-box; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; border-radius: 10px;
     svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; } &[data-sign="pause"] svg { stroke-width: 3; } &[data-sign="play"] svg { fill: currentColor; } &:focus-visible { outline: 2px solid; outline-offset: -4px; } }
 }

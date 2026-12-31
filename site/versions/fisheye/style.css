@@ -11,8 +11,8 @@
   .crown { fill: none; pointer-events: fill; } .cut { fill: var(--print); font-size: 2.3px; font-weight: 600; letter-spacing: .3px; text-anchor: middle; opacity: 0; transition: opacity .2s; } .crown:hover + .cut { opacity: 1; }
 
   /* every name starts where the glass lets it */
-  .side { position: absolute; left: 26.8cqw; right: 3cqw; top: 0; bottom: 0; pointer-events: none; } .item, .switch { pointer-events: auto; } .bulge { float: left; width: calc(59 * var(--u)); height: 100cqh; shape-outside: circle(calc(58.4 * var(--u)) at 0 50cqh); }
-  .switches { right: -10px; top: calc(3.4cqh - 12px); } .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .side { position: absolute; left: 26.8cqw; right: 3cqw; top: 0; bottom: 0; pointer-events: none; } .item, .switch, .outside { pointer-events: auto; } .bulge { float: left; width: calc(59 * var(--u)); height: 100cqh; shape-outside: circle(calc(58.4 * var(--u)) at 0 50cqh); }
+  .switches { right: -10px; top: calc(3.4cqh - 12px); --card: var(--paper); --on: var(--ink); } .menu { left: auto; right: -52px; } .card { border: 2px solid var(--glass); box-shadow: none; } .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .list { padding-top: 9cqh; > div { height: 8.2cqh; } } .item { display: inline-block; line-height: 8.2cqh; padding-right: 2cqw; } .word { font-size: 5.1cqh; letter-spacing: -.01em; }
   .riding .word { font-weight: 800; } .on .word { color: var(--hot); }
   a:focus-visible { outline: 3px solid #e3221b; outline-offset: -4px; border-radius: 6px; } .wait { position: absolute; left: 26.8cqw; top: 50cqh; transform: translate(-50%, -50%); margin: 0; }

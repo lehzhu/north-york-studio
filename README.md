@@ -1,6 +1,6 @@
 # North York Studio
 
-The homepage is a skater who never stops. He rolls down the left of the screen through an endless North York, doing the same trick over and over as cones, rails and ramps keep coming, like a platform game. Point at a project on the right and he changes trick. Click it and it opens.
+The homepage is a skater who never stops. He rolls down the left of the screen through an endless North York, in whatever weather and light Toronto has that minute, doing the same trick over and over as cones, rails and ramps keep coming, like a platform game. Point at a project on the right and he changes trick. Click it and it opens.
 
 He isn't animated by hand. Every push, flip and grind was performed in [North York Skate](https://skate.parallai.com) by its physics, written down sixty times a second, and is played back here. So a first visit downloads under 2 MB, with no physics engine in it. His board is one of Skate's own designs, picked at random when you arrive and kept until you close the tab, whatever he does and whichever version you get. `?board=koi` asks for one. The film it replaces was 135 MB.
 
@@ -8,19 +8,27 @@ He isn't animated by hand. Every push, flip and grind was performed in [North Yo
 
 | | |
 |---|---|
-| `#blue-hour` | The drone film from down on the street, with a plaza's lit sign beside it. The projects are the tenants |
-| `#fisheye` | A filmer's lens on a white page, with the list wrapped round it. The moon turns everything the other way round, and it stays that way next time. Point at the top of the lens to read what the trick's called |
+| `#blue-hour` | A quiet street with a plaza's sign beside it. The projects are the tenants, and the sign lights up after dark. It's as big as it can be without covering him or what he's riding, whatever shape the window is |
+| `#fisheye` | A filmer's lens on a white page, with the list wrapped round it. The half circle turns everything the other way round, and it stays that way next time. Point at the top of the lens to read what the trick's called |
 
 Your first visit is a coin toss, and every visit after that gets the other one, so a reload always swaps them. A few lines in `home.html` decide, before anything's drawn, and only that version is downloaded. Adding the name to the address (`/#fisheye`) asks for one.
+
+## The weather
+
+It's Toronto's, live. The sun is where it really is over North York (`site/engine/toronto.js` works it out), and the rest is what [Environment Canada](https://weather.gc.ca) says: cloud, rain, snow, fog, wind, and how much snow is on the ground. The page asks for it every ten minutes at `/weather.json`, which the Worker puts together from two of their feeds (`src/weather.js`) and keeps for five. If they don't answer, it's a fair day, with the sun still in the right place.
+
+The sign next to pause says what it's like out. Hover over it to leave it live, or to have any time of day and any weather.
+
+Everything is lit by that, and nothing is painted on (`site/engine/light.js`). One table says what colour the sky, the clouds and the sun are at every height of the sun, and at five below the horizon it's the sky from the drone film. Street lamps come on as it gets dark, one at a time, and light the ground, the trees and him. Windows do too. Rain wets the road and the road shows the street in it (`ground.js`), snow settles on what's not been driven on, and the trees are in leaf when Toronto's are (`trees.js`).
 
 ## Where things are
 
 - `site/content.js`: every project: its one word, its link and its trick. Both versions read this one list, and the build writes it into the HTML too, for search engines and anyone without JavaScript
-- `site/engine/`: the skater and his course (`rider.js`), the parallax, the sound, Skate's boards (`skate-decks.js`, a copy of the game's own file), and pieces of scenery
+- `site/engine/`: the skater and his course (`rider.js`), the light and the weather, the parallax, the sound, Skate's boards (`skate-decks.js`, a copy of the game's own file), and pieces of scenery
 - `site/versions/`: each version's world (`world.js`), page (`index.js`) and look (`style.css`)
-- `public/skate/`: the baked skater and takes, and pictures cut from the drone film
+- `public/skate/`: the baked skater and takes, the concrete, and the trees
 - `archive/drone/`: the previous homepage, whole, with how to bring it back
-- `src/index.js`: the Worker. `northyorkstudio.com` → `home.html`, `terry.northyorkstudio.com` → `index.html`; HTTP and `www` redirect to `https://northyorkstudio.com`
+- `src/index.js`: the Worker. `northyorkstudio.com` → `home.html` and `/weather.json`, `terry.northyorkstudio.com` → `index.html`; HTTP and `www` redirect to `https://northyorkstudio.com`
 
 ## How the loop works
 
@@ -68,10 +76,11 @@ node tools/takes/build.mjs      # cleans them up → public/skate/rider.glb and 
 
 What the game writes down is right for the game, seen from behind. `polish.mjs` makes it hold up close to: wheels on the ground and square to the ramp, trucks locked on the ledge, deck on the rail, hands where each grab goes, nothing that jumps.
 
-`tools/film` and `tools/trees` remake the towers and skies, and the trees. `node tools/share.mjs` retakes the link-preview picture (`public/share.jpg`) with the dev server running on port 5180.
+`tools/trees` remakes the trees. `node tools/share.mjs` retakes the link-preview picture (`public/share.jpg`) with the dev server running on port 5180.
 
 ## Credits
 
+- Weather: Environment and Climate Change Canada's [open data](https://api.weather.gc.ca)
 - Skater: "Man in T-Shirt and Jeans" from [Grab3D](https://grab3d.com/models/characters/man-in-t-shirt/), CC0
 - Concrete: Concrete Floor 02 from [Poly Haven](https://polyhaven.com/a/concrete_floor_02), CC0
-- Fonts: Radio Canada Big, National Park, Archivo and the sign's lettering, all from Google Fonts under the SIL Open Font License
+- Fonts: National Park, Archivo and the sign's lettering, all from Google Fonts under the SIL Open Font License
