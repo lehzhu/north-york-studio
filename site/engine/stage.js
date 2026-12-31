@@ -7,11 +7,11 @@ const STORM = { sun: { high: -9, way: 250 }, hour: 22, cloud: 0.6, rain: 1, snow
 const LEAST = 0.55, TIERS = ['still', 'light', 'full']; // the fewest dots it'll come down to, as a share of each side; and what a machine can be asked for
 
 export class Stage {
-  constructor(canvas, { rider, lean, air }) {
+  constructor(canvas, { rider, lean, air, smooth = false }) {
     this.canvas = canvas; this.rider = rider; this.lean = lean; this.air = air; this.world = null; this.far = 0; this.time = 0; this.sharp = 1; this.mean = 0.0167; this.seen = 0; this.stuck = 0; this.late = 0; this.last = 0; this.found = LEAST;
     this.paused = false; this.held = false; this.rest = false; this.still = false; // by whoever's looking; something's open over it; the menu's open; it's only a picture
     this.tier = 'full'; this.limit = () => {}; this.sure = false; // sure: they've asked to see it move, so that's that
-    this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); this.gl.outputColorSpace = THREE.SRGBColorSpace; this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.gl = new THREE.WebGLRenderer({ canvas, antialias: smooth, powerPreference: 'high-performance' }); this.gl.outputColorSpace = THREE.SRGBColorSpace; this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = THREE.PCFSoftShadowMap;
     new ResizeObserver(() => this.size()).observe(canvas); this.tick = this.tick.bind(this); requestAnimationFrame(this.tick);
   }
   // world: { scene, camera, props(what, take), pool, frame(state), size?(w, h), draw?(gl) }
@@ -60,7 +60,7 @@ export class Stage {
   }
   step(dt) {
     const stop = this.paused || this.rest || this.still; this.lean.update(dt); this.air.update(dt); let gone = 0; if (!stop) { gone = this.rider.update(dt); this.far += gone; this.time += dt; }
-    const { width: w, height: h } = this.gl.domElement; this.world.frame({ dt: stop ? 0 : dt, far: this.far, time: this.time, rider: this.rider, x: this.lean.x, y: this.lean.y, air: this.air, speed: stop ? 0 : this.rider.v, w, h }); this.gl.toneMappingExposure = this.world.light.exposure; this.draw();
+    const { width: w, height: h } = this.gl.domElement; this.world.frame({ dt: stop ? 0 : dt, real: dt, far: this.far, time: this.time, rider: this.rider, x: this.lean.x, y: this.lean.y, air: this.air, speed: stop ? 0 : this.rider.v, w, h }); this.gl.toneMappingExposure = this.world.light.exposure; this.draw();
   }
   draw() { if (this.world.draw) this.world.draw(this.gl); else this.gl.render(this.world.scene, this.world.camera); }
   picture(trick) { this.rider.pose(trick); this.air.jump(); this.step(0); }

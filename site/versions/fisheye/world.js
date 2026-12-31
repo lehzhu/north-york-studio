@@ -8,6 +8,7 @@ import { glare } from '../../engine/glare.js';
 import { ground, mirror } from '../../engine/ground.js';
 import { daylight, haze, LAMPS, U } from '../../engine/light.js';
 import { grass, trees } from '../../engine/trees.js';
+import { lens } from './lens.js';
 
 const HALF = 61; // degrees from the middle of the picture to its edge
 // The lens sees nearly to the end of the street he's come from, and right to the end when the mouse is over on the right. So nothing
@@ -45,16 +46,14 @@ export async function fisheye(base) {
   const cast = image(`${base}concrete.webp`); cast.wrapS = cast.wrapT = THREE.RepeatWrapping; cast.repeat.set(0.9, 0.16); const slab = new THREE.MeshStandardMaterial({ map: cast, color: '#fffaf0', roughness: 0.85 }), bar = new THREE.MeshStandardMaterial({ color: '#d9362b', roughness: 0.4, metalness: 0.2 }), ply = new THREE.MeshStandardMaterial({ color: '#d9ac72', roughness: 0.7 });
   const props = (name, take) => { const g = new THREE.Group(), put = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; g.add(m); }; if (take.ramp) g.add(wedge(take.ramp, 1.2, ply)); else if (!take.rail) return cone(); else { const { from, to, y } = take.rail, L = to - from; if (name === 'fifty') { for (const [w, h, d, up, to, mat] of ledge(L, y)) put(new THREE.BoxGeometry(w, h, d).translate(L / 2, up, to), mat ? bar : slab); } else { put(new THREE.CylinderGeometry(0.028, 0.028, L, 14).rotateZ(Math.PI / 2).translate(L / 2, y - 0.028, 0), bar); for (const x of [0.35, L / 2, L - 0.35]) put(new THREE.CylinderGeometry(0.022, 0.022, y, 10).translate(x, y / 2, 0), bar); } } return g; };
 
-  // ---- the lens
-  const lens = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { picture: { value: film.wide.texture }, spread: { value: film.spread }, much: { value: 0.04 }, middle: { value: new THREE.Vector2() }, radius: { value: 1 }, halfway: { value: THREE.MathUtils.degToRad(HALF) } }, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `uniform sampler2D picture, spread; uniform vec2 middle; uniform float radius, halfway, much; void main() { vec2 p = (gl_FragCoord.xy - middle) / radius; float r = length(p), edge = 1.0 - smoothstep(1.0 - 1.5 / radius, 1.0, r); if (edge <= 0.0) discard; vec2 n = p / max(r, 1e-4); vec3 c; for (int i = 0; i < 3; i++) { float q = r * (1.0 + (float(i) - 1.0) * 0.005 * r * r), s = tan(min(q, 0.999) * halfway) / tan(halfway); vec2 at = 0.5 + 0.5 * n * s; c[i] = mix(texture2D(picture, at)[i], texture2D(spread, at)[i], much); } c *= 1.0 - smoothstep(0.8, 1.0, r) * 0.92; gl_FragColor = vec4(c, edge);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }`, transparent: true });
-  const plate = new THREE.Scene(), one = new THREE.Camera(); plate.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lens));
+  // ---- and the lens it's all seen in
+  const optic = lens(film); optic.glass.halfway.value = THREE.MathUtils.degToRad(HALF); let turned = 0, pull = 0;
 
   let rise = 0; const eye = new THREE.Vector3(), look = new THREE.Vector3(), dots = new THREE.Vector2(), hand = (t) => Math.sin(t) * 0.5 + Math.sin(t * 2.17 + 1.3) * 0.3 + Math.sin(t * 4.73 + 0.7) * 0.2;
   return {
     scene, camera, light, props, tee: '#e23a24', page: null, back: 120, at: { x: 0.27, y: 0.5, r: 0.45 },
     size(w, h) { this.at = w / h > 1.15 ? { x: 0.268, y: 0.5, r: Math.min(0.445, (0.3 * w) / h) } : { x: 0.5, y: 0.235, r: 0.215 }; camera.aspect = 1; },
-    frame({ dt, far: d, time, rider, x, y, air, speed, w, h: tall }) {
+    frame({ dt, far: d, time, rider, x, y, air, speed, real = 0 }) {
       U.gone.value = d; U.time.value = time; stone.offset.x = (d / 260) * 60; tar.offset.x = d / 4.33; yellow.offset.x = d / 5.9; lawn.offset.x = d / 11.7; towns.userData.move(d); for (const q of street) q.userData.move(d);
       const h = rider.height; shade.userData.under(h, 0, 1 - light.dark * 0.35); rise += (h - rise) * (1 - Math.exp(-dt * 7));
       // he's filmed from a board rolling just ahead. The cursor swings the camera round him
@@ -62,8 +61,14 @@ export async function fisheye(base) {
       camera.position.copy(eye); camera.up.set(Math.sin(hand(time * 0.7) * 0.02), 1, 0); camera.lookAt(look); camera.rotateZ(-0.05 - x * 0.03);
       light.update(air, eye, dt); grove.userData.move(d, eye); weather.update(air, dt, speed, film.wide.width, film.wide.width);
       const near = Math.round(d / LAMP.every), on = (i) => Math.min(1, Math.max(0, light.dark * 2.4 - (((i * 7) % 5) + 5) % 5 * 0.28)); for (let i = 0; i < LAMPS; i++) { const at = near + i - 3; U.lampAt.value[i].set(at * LAMP.every - d, LAMP.y, LAMP.z, on(at) * (i === 3 || i === 2 ? -1 : 1)); } U.lampLight.value.multiplyScalar(26); bulb.color.set('#ff9a45').multiplyScalar(light.dark * 34);
-      spots.forEach((l, i) => { const at = near + i - 1; l.intensity = on(at) * 210; l.shadow.autoUpdate = l.intensity > 0; l.position.set(at * LAMP.every - d, LAMP.y, LAMP.z); l.target.position.set(at * LAMP.every - d, 0, -2.2); }); torch.intensity = light.dark * 5.5; torch.position.set(eye.x + 0.1, eye.y + 0.34, eye.z + 0.1); torch.target.position.copy(look); this.page?.lean?.(x, y);
+      spots.forEach((l, i) => { const at = near + i - 1; l.intensity = on(at) * 210; l.shadow.autoUpdate = l.intensity > 0; l.position.set(at * LAMP.every - d, LAMP.y, LAMP.z); l.target.position.set(at * LAMP.every - d, 0, -2.2); }); torch.intensity = light.dark * 5.5; torch.position.set(eye.x + 0.1, eye.y + 0.34, eye.z + 0.1); torch.target.position.copy(look);
+      // the lens turns to face the cursor, from where it is on the page. Its ring comes round to whatever's been pointed at, and settles
+      const cx = this.at.x * 2 - 1, cy = this.at.y * 2 - 1, to = this.page?.ring ?? 0; this.page?.lean?.(x, y); if (!real) { turned = to; pull = 0; } else for (let i = 0; i < 4; i++) { pull += ((to - turned) * 190 - pull * 19) * (real / 4); turned += pull * (real / 4); }
+      this.page?.face?.(optic.face((x - cx) / (1 + Math.abs(cx)), (y - cy) / (1 + Math.abs(cy)), turned, this.page?.roll ?? 0));
     },
-    draw(gl) { gl.getDrawingBufferSize(dots); const R = this.at.r * dots.y, s = Math.min(1700, Math.round(R * 2 * 1.35)); film.size(s, s); lens.uniforms.radius.value = R; lens.uniforms.middle.value.set(this.at.x * dots.x, (1 - this.at.y) * dots.y); lens.uniforms.much.value = 0.035 + 0.05 * Math.max(U.raining.value, U.snowing.value); wet.draw(gl, scene, camera, U.wet.value, s, s, [...under, kerb, shade, weather.group]); film.draw(gl, scene, camera); gl.setRenderTarget(null); gl.setClearColor(this.page?.paper ?? '#ffffff', 1); gl.render(plate, one); },
+    draw(gl) {
+      gl.getDrawingBufferSize(dots); const R = this.at.r * dots.y, s = Math.min(1700, Math.round(R * 2 * 1.35)); film.size(s, s); optic.furnish(gl, !!this.page?.dark); optic.place(this.at.x * dots.x, (1 - this.at.y) * dots.y, R / 44.1, dots.x, dots.y); optic.glass.much.value = 0.035 + 0.05 * Math.max(U.raining.value, U.snowing.value);
+      wet.draw(gl, scene, camera, U.wet.value, s, s, [...under, kerb, shade, weather.group]); film.draw(gl, scene, camera); gl.setRenderTarget(null); gl.setClearColor(this.page?.paper ?? '#ffffff', 1); gl.render(optic.scene, optic.camera);
+    },
   };
 }

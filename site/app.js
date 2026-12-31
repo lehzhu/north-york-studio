@@ -7,7 +7,7 @@ import { sound } from './engine/sound.js';
 import { Stage } from './engine/stage.js';
 import { SKIES, TIMES, toronto } from './engine/toronto.js';
 
-export function createApp({ base, canvas, music }) {
+export function createApp({ base, canvas, music, smooth }) { // smooth: whether anything's drawn straight onto the canvas that has edges
   const listeners = new Set(), lean = parallax(), audio = sound(music), air = toronto(new URL('weather.json', base).href), touch = matchMedia('(hover: none)'); let stage = null, rider = null, pointed = null, picked = null, soon = 0, ready = null, brush = 0;
   const tell = (what, data) => { for (const f of listeners) f(what, data); };
   const app = {
@@ -31,7 +31,7 @@ export function createApp({ base, canvas, music }) {
   // No mouse to point with? Then he goes through the list himself, twice round each. A tap opens one, like any link
   const tour = (_, count) => { if (!touch.matches || count < (picked ? 2 : 1)) return; const next = ITEMS[(ITEMS.indexOf(picked) + 1) % ITEMS.length]; pointed = next; tell('point', next); app.pick(next.id, { patience: true }); };
   const fetching = async () => { try {
-    rider = await loadRider(`${base}skate/`, (got, all) => tell('loading', all ? Math.min(1, got / all) : null)); rider.ride(board()); stage = new Stage(canvas, { rider, lean, air }); stage.limit = app.limit; stage.hold(app.held);
+    rider = await loadRider(`${base}skate/`, (got, all) => tell('loading', all ? Math.min(1, got / all) : null)); rider.ride(board()); stage = new Stage(canvas, { rider, lean, air, smooth }); stage.limit = app.limit; stage.hold(app.held);
     rider.on.trick = (name) => tell('trick', name); rider.on.done = tour; if (picked) app.pick(picked.id); tell('ready'); } catch (e) { tell('flat'); throw e; }
   }; Object.defineProperty(app, 'ready', { get() { if (!ready) { ready = fetching(); ready.catch(() => {}); } return ready; } }); // he's sent for the first time anyone asks
   return app;

@@ -9,7 +9,7 @@ He isn't animated by hand. Every push, flip and grind was performed in [North Yo
 | | |
 |---|---|
 | `#blue-hour` | A quiet street with a plaza's sign beside it. The projects are the tenants, and the sign lights up after dark. It's as big as it can be without covering him or what he's riding, whatever shape the window is |
-| `#fisheye` | A filmer's lens on a white page, with the list wrapped round it. The half circle turns everything the other way round, and it stays that way next time. Point at the top of the lens to read what the trick's called |
+| `#fisheye` | A filmer's lens standing on a typed page, with the list round it. The lens is a real object (`lens.js`): cut metal, a rubber focusing ring, and a front glass that bulges, with the picture in it and a window reflected across it. It turns to follow the cursor, and the ring's red dot comes round to the name you point at. The half circle turns everything the other way round, silver lens and all, and it stays that way next time. Point at the top of the lens to read what the trick's called |
 
 Your first visit is a coin toss, and every visit after that gets the other one, so a reload always swaps them. A few lines in `home.html` decide, before anything's drawn, and only that version is downloaded. Adding the name to the address (`/#fisheye`) asks for one.
 

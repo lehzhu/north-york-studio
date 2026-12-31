@@ -6,7 +6,7 @@ import { asked, inside } from './inside.js';
 const LOOKS = { 'blue-hour': () => import('./versions/blue-hour/index.js'), fisheye: () => import('./versions/fisheye/index.js') };
 const site = document.getElementById('site'), canvas = document.getElementById('world'), base = new URL('./', document.baseURI).href;
 // The song is the drone film's, in a file of its own
-const app = createApp({ base, canvas, music: [[`${base}media/music.mp3`, 'audio/mpeg']] }); if (import.meta.env.DEV) window.app = app; addEventListener('hashchange', () => location.reload());
+const app = createApp({ base, canvas, smooth: document.documentElement.dataset.look === 'fisheye', music: [[`${base}media/music.mp3`, 'audio/mpeg']] }); if (import.meta.env.DEV) window.app = app; addEventListener('hashchange', () => location.reload());
 for (const [what, gone] of [['webglcontextlost', true], ['webglcontextrestored', false]]) canvas.addEventListener(what, () => site.classList.toggle('flat', gone)); // the browser can take the picture away when it's short of memory
 const first = asked(); if (!first) void app.ready;
 

@@ -1,22 +1,22 @@
-/* Fisheye. White page, black glass, one red dot; or, in the dark, all of that the other way round. The lettering is National Park, cut
-   with the same sort of router as the names on lenses. */
+/* Fisheye. A typed page with a black lens standing on it and one red dot; or, in the dark, all of that the other way round. The type is
+   Special Elite, off an old Smith-Corona. The name you point at is on the red half of the ribbon, and the one he's doing is struck twice. */
 .fisheye {
   --paper: #fff; --ink: #101112; --glass: #0c0d0e; --grip: #17191b; --cut: #2e3134; --lip: #2b2d30; --print: #f4f4f1; --hot: #d01710;
   --u: min(1cqh, .674cqw); /* a hundredth of the lens; it gives way when the window's narrow */
-  color: var(--ink); font: 500 16px/1.3 "National Park Variable", "Avenir Next", "Segoe UI", sans-serif;
+  color: var(--ink); font: 400 16px/1.35 "Special Elite", "American Typewriter", "Courier New", monospace; .card { width: 412px; font: inherit; font-size: clamp(12.5px, 3.55vw, 14px); }
   .lens { position: absolute; left: calc(26.8cqw - 54 * var(--u)); top: calc(50cqh - 54 * var(--u)); width: calc(108 * var(--u)); height: calc(108 * var(--u)); overflow: visible; pointer-events: none; will-change: transform; }
   .bezel { fill: none; stroke: var(--glass); stroke-width: 5.4; } .lip { fill: none; stroke: var(--lip); stroke-width: .28; } .grip { fill: none; stroke: var(--grip); stroke-width: 4.6; } .knurl { fill: none; stroke: var(--cut); stroke-width: 3.6; stroke-dasharray: .62 .72; }
-  .dot { fill: #e3221b; stroke: var(--glass); stroke-width: .5; } .ring { transition: transform .4s cubic-bezier(.3,1.25,.5,1); }
+  .dot { fill: #e3221b; stroke: var(--glass); stroke-width: .5; } .ring { transition: transform .4s cubic-bezier(.3,1.25,.5,1); } :is(.bezel, .lip, .ring) { transition: opacity .35s; }
   /* the name of the trick, only while you're pointing at the top of the lens */
-  .crown { fill: none; pointer-events: fill; } .cut { fill: var(--print); font-size: 2.3px; font-weight: 600; letter-spacing: .3px; text-anchor: middle; opacity: 0; transition: opacity .2s; } .crown:hover + .cut { opacity: 1; }
+  .crown { fill: none; pointer-events: fill; } .cut { fill: var(--print); font-size: 2.6px; letter-spacing: .35px; text-anchor: middle; opacity: 0; transition: opacity .2s; } .crown:hover + .cut { opacity: 1; }
 
   /* every name starts where the glass lets it */
   .side { position: absolute; left: 26.8cqw; right: 3cqw; top: 0; bottom: 0; pointer-events: none; } .item, .switch, .outside { pointer-events: auto; } .bulge { float: left; width: calc(59 * var(--u)); height: 100cqh; shape-outside: circle(calc(58.4 * var(--u)) at 0 50cqh); }
   .switches { right: -10px; top: calc(3.4cqh - 12px); --card: var(--paper); --on: var(--ink); } .menu { left: auto; right: -52px; } .card { border: 2px solid var(--glass); box-shadow: none; } .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .list { padding-top: 9cqh; > div { height: 8.2cqh; } } .item { display: inline-block; line-height: 8.2cqh; padding-right: 2cqw; } .word { font-size: 5.1cqh; letter-spacing: -.01em; }
-  .riding .word { font-weight: 800; } .on .word { color: var(--hot); }
+  .list { padding-top: 9cqh; > div { height: 8.2cqh; } } .item { display: inline-block; line-height: 8.2cqh; padding-right: 2cqw; } .word { font-size: 5cqh; }
+  .riding .word { text-shadow: .022em 0 currentColor, -.008em .004em currentColor; } .on .word { color: var(--hot); }
   /* one of them, open */
-  .bar { padding-left: 16px; color: var(--print); background: var(--glass); } .name { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 600; &::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #e3221b; } } .poster { position: absolute; inset: calc(-1 * var(--bar)) 0 0; padding-top: var(--bar); display: grid; place-items: center; color: var(--print); background: var(--glass); font-size: min(15cqw, 26cqh); letter-spacing: -.01em; }
+  .bar { padding-left: 16px; color: var(--print); background: var(--glass); } .name { display: flex; align-items: center; gap: 10px; font-size: 20px; padding-top: .18em; &::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #e3221b; } } .poster { position: absolute; inset: calc(-1 * var(--bar)) 0 0; padding-top: var(--bar); display: grid; place-items: center; color: var(--print); background: var(--glass); font-size: min(14cqw, 25cqh); }
 
   a:focus-visible { outline: 3px solid #e3221b; outline-offset: -4px; border-radius: 6px; } .wait { position: absolute; left: 26.8cqw; top: 50cqh; transform: translate(-50%, -50%); margin: 0; }
 }
@@ -34,3 +34,5 @@
 @media (prefers-reduced-motion: reduce) { .fisheye .ring { transition: none; } }
 
 #site[data-look="fisheye"] { background: #fff; } [data-dark] #site[data-look="fisheye"] { background: #000; }
+/* the drawn lens is only there until the real one is, or where there can't be one */
+#site:not(.changing, .flat) .fisheye :is(.bezel, .lip, .ring) { opacity: 0; }

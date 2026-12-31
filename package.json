@@ -19,7 +19,6 @@
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.2",
-    "@fontsource-variable/national-park": "^6.0.2",
     "@fontsource/alfa-slab-one": "^6.0.2",
     "@fontsource/anton": "^6.0.2",
     "@fontsource/besley": "^6.0.1",
@@ -27,6 +26,7 @@
     "@fontsource/michroma": "^6.0.2",
     "@fontsource/overpass": "^6.0.2",
     "@fontsource/racing-sans-one": "^6.0.0",
+    "@fontsource/special-elite": "^6.0.0",
     "@fontsource/yellowtail": "^6.0.0",
     "@fontsource/young-serif": "^6.0.2",
     "three": "^0.170.0"

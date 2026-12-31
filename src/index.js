@@ -19,18 +19,6 @@ const MEDIA = new Map([
   ["/media/video1.mp4", { key: "video1.mp4", type: "video/mp4" }]
 ]);
 
-// The song goes into R2 through here, once. R2 checks what it's given against this, so it's this very file or nothing
-const SONG = "b60036c282a8e7d9359509366746102f5b7d4979a9775e4027b36ca864b21182";
-
-async function takeSong(request, env) {
-  try {
-    await env.nys_media.put("music.mp3", request.body, { sha256: SONG, httpMetadata: { contentType: "audio/mpeg" } });
-    return new Response("Got it", { status: 201 });
-  } catch {
-    return new Response("Not that one", { status: 400 });
-  }
-}
-
 function assetRequest(request, url, path) {
   const assetUrl = new URL(url);
   assetUrl.pathname = path;
@@ -140,10 +128,6 @@ export default {
     if (item) {
       if (pathname.endsWith("/")) return Response.redirect(`${url.origin}/${item.id}`, 301);
       return (await opens(item, ask)) ? env.ASSETS.fetch(assetRequest(request, url, "/home")) : Response.redirect(item.href, 302);
-    }
-
-    if (isHome && request.method === "PUT" && pathname === "/media/music.mp3") {
-      return takeSong(request, env);
     }
 
     const media = MEDIA.get(pathname);
