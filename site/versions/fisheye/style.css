@@ -4,7 +4,7 @@
   --paper: #fff; --ink: #101112; --glass: #0c0d0e; --grip: #17191b; --cut: #2e3134; --lip: #2b2d30; --print: #f4f4f1; --hot: #d01710;
   --u: min(1cqh, .674cqw); /* a hundredth of the lens; it gives way when the window's narrow */
   color: var(--ink); font: 500 16px/1.3 "National Park Variable", "Avenir Next", "Segoe UI", sans-serif;
-  .lens { position: absolute; left: calc(26.8cqw - 54 * var(--u)); top: calc(50cqh - 54 * var(--u)); width: calc(108 * var(--u)); height: calc(108 * var(--u)); overflow: visible; pointer-events: none; }
+  .lens { position: absolute; left: calc(26.8cqw - 54 * var(--u)); top: calc(50cqh - 54 * var(--u)); width: calc(108 * var(--u)); height: calc(108 * var(--u)); overflow: visible; pointer-events: none; will-change: transform; }
   .bezel { fill: none; stroke: var(--glass); stroke-width: 5.4; } .lip { fill: none; stroke: var(--lip); stroke-width: .28; } .grip { fill: none; stroke: var(--grip); stroke-width: 4.6; } .knurl { fill: none; stroke: var(--cut); stroke-width: 3.6; stroke-dasharray: .62 .72; }
   .dot { fill: #e3221b; stroke: var(--glass); stroke-width: .5; } .ring { transition: transform .4s cubic-bezier(.3,1.25,.5,1); }
   /* the name of the trick, only while you're pointing at the top of the lens */

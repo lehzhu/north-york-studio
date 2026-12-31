@@ -19,9 +19,13 @@ export default {
       // Open one, and the lens opens up until it's all there is. What's left of the ring is the bar, with its red dot at the name
       poster: (q) => el('div', { class: 'poster' }, q.word), name: (q) => el('div', { class: 'name' }, q.word), from(_, box) { const r = lens.getBoundingClientRect(), x = r.left + r.width / 2 - box.left, y = r.top + r.height / 2 - box.top, hole = (far) => `circle(${far.toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px)`; return [{ clipPath: hole(r.width * 0.405), opacity: 0 }, { opacity: 1, offset: 0.28 }, { clipPath: hole(Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y))), opacity: 1 }]; },
     }, tint = () => { page.paper = getComputedStyle(root).getPropertyValue('--paper').trim(); }; // the picture's canvas fills the window, so it has to be told what colour the page is
-    root.append(lens, el('div', { class: 'side' }, el('div', { class: 'bulge' }), switches(app, tint), el('h1', { class: 'unseen' }, 'North York Studio'), el('nav', { class: 'list', 'aria-label': 'Projects' }, Object.values(names).map((a) => el('div', {}, a))))); tint();
+    const menu = el('nav', { class: 'list', 'aria-label': 'Projects' }, Object.values(names).map((a) => el('div', {}, a))); root.append(lens, el('div', { class: 'side' }, el('div', { class: 'bulge' }), switches(app, tint), el('h1', { class: 'unseen' }, 'North York Studio'), menu)); tint();
 
-    function aim() { const b = names[(app.pointed ?? app.picked)?.id]; if (!b) return; const L = lens.getBoundingClientRect(), r = b.getBoundingClientRect(), y = (r.top + r.height / 2 - (L.top + L.height / 2)) / (L.height * 0.475); ring.style.transform = `rotate(${((Math.asin(Math.max(-0.98, Math.min(0.98, y))) * 180) / Math.PI).toFixed(2)}deg)`; }
-    new ResizeObserver(aim).observe(root); document.fonts.ready.then(aim); return page;
+    // The ring and the list turn together, about the middle of the lens, a degree or so with the cursor
+    let turned = ''; const turn = (t) => { lens.style.transform = menu.style.transform = t; }, straight = (f) => { turn(''); const r = f(); turn(turned); return r; }, calm = matchMedia('(prefers-reduced-motion: reduce), (hover: none)'); // not without a cursor
+    page.lean = (x, y) => { const t = calm.matches ? '' : `rotate(${(y * 1.15 + x * 0.45).toFixed(3)}deg)`; if (t !== turned) turn((turned = t)); };
+    const middle = () => straight(() => { const L = lens.getBoundingClientRect(), r = menu.getBoundingClientRect(); menu.style.transformOrigin = `${L.left + L.width / 2 - r.left}px ${L.top + L.height / 2 - r.top}px`; });
+    function aim() { straight(point); } function point() { const b = names[(app.pointed ?? app.picked)?.id]; if (!b) return; const L = lens.getBoundingClientRect(), r = b.getBoundingClientRect(), y = (r.top + r.height / 2 - (L.top + L.height / 2)) / (L.height * 0.475); ring.style.transform = `rotate(${((Math.asin(Math.max(-0.98, Math.min(0.98, y))) * 180) / Math.PI).toFixed(2)}deg)`; }
+    new ResizeObserver(() => { middle(); aim(); }).observe(root); document.fonts.ready.then(aim); return page;
   },
 };

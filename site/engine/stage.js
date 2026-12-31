@@ -1,18 +1,22 @@
-// The canvas. Draws the street he's on, as sharply as the machine can keep smooth. It never stands still unless someone
-// presses Pause: the loop is the page, so it runs for people who've asked their computer for less motion too, with Pause in reach.
+// The canvas. Draws the street he's on, as sharply as the machine can keep smooth. It never stands still unless someone presses
+// Pause or has the weather menu open: the loop is the page, so it runs for people who've asked their computer for less motion too,
+// with Pause in reach. On a machine that can't manage it, it's a picture instead.
 import * as THREE from 'three';
 
 const STORM = { sun: { high: -9, way: 250 }, hour: 22, cloud: 0.6, rain: 1, snow: 1, fog: 0, wet: 1, cover: 0.5, wind: 10, thunder: 0 }; // everything at once
+const LEAST = 0.55, TIERS = ['still', 'light', 'full']; // the fewest dots it'll come down to, as a share of each side; and what a machine can be asked for
 
 export class Stage {
   constructor(canvas, { rider, lean, air }) {
-    this.canvas = canvas; this.rider = rider; this.lean = lean; this.air = air; this.world = null; this.far = 0; this.time = 0; this.paused = false; this.sharp = 1; this.mean = 0.0167; this.seen = 0; this.tried = 0; this.settled = false; this.held = false;
+    this.canvas = canvas; this.rider = rider; this.lean = lean; this.air = air; this.world = null; this.far = 0; this.time = 0; this.sharp = 1; this.mean = 0.0167; this.seen = 0; this.stuck = 0; this.late = 0; this.last = 0; this.found = LEAST;
+    this.paused = false; this.held = false; this.rest = false; this.still = false; // by whoever's looking; something's open over it; the menu's open; it's only a picture
+    this.tier = 'full'; this.limit = () => {}; this.sure = false; // sure: they've asked to see it move, so that's that
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); this.gl.outputColorSpace = THREE.SRGBColorSpace; this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = THREE.PCFSoftShadowMap;
-    new ResizeObserver(() => this.size()).observe(canvas); this.last = 0; this.tick = this.tick.bind(this); requestAnimationFrame(this.tick);
+    new ResizeObserver(() => this.size()).observe(canvas); this.tick = this.tick.bind(this); requestAnimationFrame(this.tick);
   }
   // world: { scene, camera, props(what, take), pool, frame(state), size?(w, h), draw?(gl) }
   show(world) {
-    this.world = world; world.scene.add(this.rider.group); this.gl.toneMapping = world.tone ?? THREE.ACESFilmicToneMapping; this.seen = -60; this.size();
+    this.world = world; world.scene.add(this.rider.group); this.gl.toneMapping = world.tone ?? THREE.ACESFilmicToneMapping; this.seen = -1; this.size();
     // build one of each thing he rides now, so the first ramp doesn't cost a stutter when it turns up
     const T = this.rider.takes; world.pool = {}; for (const [what, take] of [['cone', T.kickflip], ['ramp', T.indy], ['fifty', T.fifty], ['boardslide', T.boardslide]]) { const o = world.props(what, take); world.scene.add(o); world.pool[what] = [o]; }
     // and draw everything there is once, very small, at night in the worst weather, so the first time it rains or gets dark it's all ready
@@ -22,22 +26,52 @@ export class Stage {
   size() {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight; if (!w || !h || !this.world || this.held) return;
     this.gl.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(3e6 / (w * h))) * this.sharp); this.gl.setSize(w, h, false); // never more than about 3 million dots
-    const c = this.world.camera; c.aspect = w / h; this.world.size?.(w, h); c.updateProjectionMatrix(); if (this.rider.place?.scene === this.world.scene) this.rider.place.back = this.world.back ?? 16;
+    const c = this.world.camera; c.aspect = w / h; this.world.size?.(w, h); c.updateProjectionMatrix(); if (this.rider.place?.scene === this.world.scene) this.rider.place.back = this.world.back ?? 16; if (this.rest || this.still) this.step(0);
   }
   // Something's open over the street: stop drawing it, and give back the memory it was drawn in
-  hold(on) { if (on === this.held) return; this.held = on; if (!this.world) return; if (!on) return this.size(); this.gl.setPixelRatio(1); this.gl.setSize(2, 2, false); this.draw(); }
-  // If frames keep coming late, draw fewer dots. If that doesn't help, it's the browser holding every page back (they do, on battery):
-  // go back to sharp and leave it there.
-  pace(sec) {
-    if (sec > 0.2) return; this.mean += (sec - this.mean) * 0.05; if (++this.seen < 90 || this.settled) return; this.seen = 0; if (this.mean < 0.0205) return;
-    if (this.tried && this.mean > this.tried * 0.93) { this.sharp = 1; this.settled = true; } else if (this.sharp > 0.55) { this.tried = this.mean; this.sharp = Math.max(0.55, this.sharp - 0.15); } else return; this.size();
+  hold(on) { if (on === this.held) return; this.held = on; if (!this.world) return; if (!on) { this.size(); return this.weigh(); } this.gl.setPixelRatio(1); this.gl.setSize(2, 2, false); this.draw(); }
+
+  // ---- what this machine can manage
+  // How long one frame takes it from start to finish, in milliseconds. (How often frames come says less: on battery, browsers hold every page back)
+  cost() { const c = this.gl.getContext(), dot = new Uint8Array(4); let best = Infinity; for (let i = 0; i < 4 && !(best > 90 && i > 1); i++) { const t = performance.now(); this.step(0); c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, dot); if (i) best = Math.min(best, performance.now() - t); } return best; }
+  // full: everything. light: he skates, but the weather's left out and can't be changed. still: a picture
+  fits(ms) { return ms > 42 ? 'still' : ms > 22 || navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 2 ? 'light' : 'full'; }
+  // Once it's there to be drawn at its real size: how many dots, and then how much. ?spec=full (or light, or still) says so instead
+  weigh() {
+    if (this.held || this.weighed || !this.world) return; this.weighed = true; const asked = new URLSearchParams(location.search).get('spec') ?? (import.meta.env.DEV ? 'full' : null); if (TIERS.includes(asked)) { this.sure = true; return this.limit(asked); }
+    let ms = this.cost(); if (ms > 14) { this.sharp = Math.max(LEAST, Math.min(1, Math.sqrt(12 / ms))); this.size(); ms = this.cost(); } this.found = this.sharp; this.limit(this.fits(ms)); setTimeout(() => this.again(), 5000);
   }
+  // It may only have been busy, with the page and everything else that was opening. So once more, a little later, and only ever for the better
+  again() {
+    if (this.sure || this.held || this.rest || document.hidden || (this.tier === 'full' && this.sharp === 1)) return; const all = this.cost() / this.sharp ** 2, sharp = Math.max(LEAST, Math.min(1, Math.sqrt(12 / all))), tier = this.fits(all * sharp ** 2), up = TIERS.indexOf(tier) - TIERS.indexOf(this.tier);
+    if (up > 0 || (!up && !this.still && sharp > this.sharp + 0.1)) { this.sharp = this.found = sharp; this.size(); if (up) this.limit(tier); }
+  }
+  crisp(on = true) { this.sharp = on ? 1 : this.found; this.size(); } // a picture's only drawn once, so it can have all its dots
+  // If frames keep coming late, draw fewer dots; and if it's still late with as few as we'd want, for some seconds, ask less of it
+  pace(sec) {
+    this.stuck = sec > 0.2 ? this.stuck + 1 : 0; if (this.stuck && this.stuck < 5) return; // one is a hiccup, or they've been in another tab. Five running is how it is
+    this.mean += (sec - this.mean) * 0.05; this.seen += sec; if (this.seen < 1.5) return; this.seen = 0; if (this.mean < 0.0205) { this.late = 0; return; }
+    if (this.cost() < 13) return; // quick enough: it's the browser that's holding every page back, and nothing here would help
+    if (this.sharp > LEAST) { this.sharp = Math.max(LEAST, this.sharp - 0.15); this.size(); } else if (this.mean > 0.03 && ++this.late > 2 && !this.sure && this.tier !== 'still') { this.late = 0; this.limit(TIERS[TIERS.indexOf(this.tier) - 1]); }
+  }
+
   tick(now) {
-    requestAnimationFrame(this.tick); const real = Math.min((now - this.last) / 1000 || 0, 0.25); this.last = now; if (!this.world || this.held || document.hidden) return; this.pace(real); this.step(Math.min(real, 0.05));
+    requestAnimationFrame(this.tick); const real = Math.min((now - this.last) / 1000 || 0, 0.25); this.last = now; if (!this.world || this.held || this.rest || this.still || document.hidden) return; this.pace(real); this.step(Math.min(real, 0.05));
   }
   step(dt) {
-    this.lean.update(dt); this.air.update(dt); let gone = 0; if (!this.paused) { gone = this.rider.update(dt); this.far += gone; this.time += dt; }
-    const { width: w, height: h } = this.gl.domElement; this.world.frame({ dt: this.paused ? 0 : dt, far: this.far, time: this.time, rider: this.rider, x: this.lean.x, y: this.lean.y, air: this.air, speed: this.paused ? 0 : this.rider.v, w, h }); this.gl.toneMappingExposure = this.world.light.exposure;  this.draw();
+    const stop = this.paused || this.rest || this.still; this.lean.update(dt); this.air.update(dt); let gone = 0; if (!stop) { gone = this.rider.update(dt); this.far += gone; this.time += dt; }
+    const { width: w, height: h } = this.gl.domElement; this.world.frame({ dt: stop ? 0 : dt, far: this.far, time: this.time, rider: this.rider, x: this.lean.x, y: this.lean.y, air: this.air, speed: stop ? 0 : this.rider.v, w, h }); this.gl.toneMappingExposure = this.world.light.exposure; this.draw();
   }
   draw() { if (this.world.draw) this.world.draw(this.gl); else this.gl.render(this.world.scene, this.world.camera); }
+  picture(trick) { this.rider.pose(trick); this.air.jump(); this.step(0); }
+
+  // Change how it looks without anyone having to watch it happen. A picture of how it was goes over it, the change is made and drawn under
+  // that until the machine has caught up, and then what this gives back takes the picture away
+  async under(change) {
+    const { canvas, air } = this, veil = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height, className: 'veil' }); this.step(0); veil.getContext('2d').drawImage(canvas, 0, 0); canvas.after(veil);
+    air.veiled = true; change(); for (let i = 0; i < 3; i++) { this.step(0); await this.done(); }
+    return () => { air.veiled = false; this.step(0); return veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: 'ease-in-out', fill: 'forwards' }).finished.catch(() => {}).then(() => veil.remove()); };
+  }
+  // when the graphics card has finished everything it's been sent
+  done() { const c = this.gl.getContext(), s = c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0); c.flush(); return new Promise((ok) => { const look = () => { if (s && c.clientWaitSync(s, 0, 0) === c.TIMEOUT_EXPIRED) return setTimeout(look, 4); c.deleteSync(s); ok(); }; look(); }); }
 }

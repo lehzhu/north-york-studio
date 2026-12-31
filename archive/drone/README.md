@@ -19,5 +19,5 @@ npm run build
 ## What lives on in the new page
 
 - The parallax: same easing and the same mouse, touch and tilt handling, in `site/engine/parallax.js`
-- The music: the film's own soundtrack, copied out without re-encoding
+- The music: the film's own song, in a file of its own
 - The towers, the lights along the horizon and the skies in Blue hour and Plaza are cut from its frames

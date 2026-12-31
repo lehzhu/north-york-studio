@@ -8,7 +8,7 @@ import { Stage } from './engine/stage.js';
 import { SKIES, TIMES, toronto } from './engine/toronto.js';
 
 export function createApp({ base, canvas, music }) {
-  const listeners = new Set(), lean = parallax(), audio = sound(music), air = toronto(new URL('weather.json', base).href), touch = matchMedia('(hover: none)'); let stage = null, rider = null, pointed = null, picked = null, soon = 0, ready = null;
+  const listeners = new Set(), lean = parallax(), audio = sound(music), air = toronto(new URL('weather.json', base).href), touch = matchMedia('(hover: none)'); let stage = null, rider = null, pointed = null, picked = null, soon = 0, ready = null, brush = 0;
   const tell = (what, data) => { for (const f of listeners) f(what, data); };
   const app = {
     base, canvas, audio, lean, air, held: false, open: () => false, get pointed() { return pointed; }, get picked() { return picked; }, get stage() { return stage; }, get rider() { return rider; }, get paused() { return !!stage?.paused; },
@@ -16,14 +16,22 @@ export function createApp({ base, canvas, music }) {
     // The mouse is on something, or has just left it. The name answers at once. He changes trick if you stay a moment, so crossing
     // the list on your way somewhere doesn't set him off, and he keeps at it after you've gone
     point(id) { const item = byId[id] ?? null; if (item === pointed) return; pointed = item; tell('point', item); clearTimeout(soon); if (item && item !== picked) soon = setTimeout(() => app.pick(id), 80); },
-    pick(id, how) { const item = byId[id]; if (!item) return; picked = item; tell('pick', item); if (stage) rider.loop(item.trick, how); },
-    pause(want = !stage?.paused) { if (!stage) return; stage.paused = want; tell('pause', want); },
+    pick(id, how) { const item = byId[id]; if (!item) return; picked = item; tell('pick', item); if (stage?.still) app.paint(); else if (stage) rider.loop(item.trick, how); },
+    pause(want = !(stage?.paused || stage?.still)) { if (!stage) return; if (stage.still) { if (want) return; stage.sure = true; app.limit('light'); stage.crisp(false); } stage.paused = want; tell('pause', want); }, // pressing play on a picture sets it going, whatever the machine makes of it
+    // The menu's open, so nobody's watching him: he waits
+    rest(on) { if (stage) stage.rest = on; },
+    // Another time of day, or weather, has been saved. It's got ready under a picture of how it was, and what comes back lifts that off.
+    // Never quicker than the loading sign takes to be seen
+    async weather(want) { if (!stage) return async () => {}; stage.rest = true; const [lift] = await Promise.all([stage.under(() => { air.set(want); air.jump(); }), new Promise((r) => setTimeout(r, 500))]); return lift; },
+    // Less is asked of a machine that can't keep up (stage.js)
+    limit(tier) { stage.tier = tier; stage.still = tier === 'still'; air.plain = tier !== 'full'; if (air.plain) { air.set(); air.jump(); } tell('limit', tier); tell('pause', stage.still || stage.paused); if (stage.still) { stage.crisp(); app.paint(); } },
+    paint() { clearTimeout(brush); brush = setTimeout(() => { if (stage.still && !stage.held) stage.picture((picked ?? ITEMS[0]).trick); }, 30); }, // the picture, of whatever he's been asked for. The name you're pointing at lights up first
     async show(make) { const [world] = await Promise.all([make(base), app.ready, air.ready]); rider.tee.value.set(world.tee ?? '#f3f1ea'); stage.show(world); return world; }, // make: builds the version's world
   };
   // No mouse to point with? Then he goes through the list himself, twice round each. A tap opens one, like any link
   const tour = (_, count) => { if (!touch.matches || count < (picked ? 2 : 1)) return; const next = ITEMS[(ITEMS.indexOf(picked) + 1) % ITEMS.length]; pointed = next; tell('point', next); app.pick(next.id, { patience: true }); };
   const fetching = async () => { try {
-    rider = await loadRider(`${base}skate/`, (got, all) => tell('loading', all ? Math.min(1, got / all) : null)); rider.ride(board()); stage = new Stage(canvas, { rider, lean, air }); stage.hold(app.held);
+    rider = await loadRider(`${base}skate/`, (got, all) => tell('loading', all ? Math.min(1, got / all) : null)); rider.ride(board()); stage = new Stage(canvas, { rider, lean, air }); stage.limit = app.limit; stage.hold(app.held);
     rider.on.trick = (name) => tell('trick', name); rider.on.done = tour; if (picked) app.pick(picked.id); tell('ready'); } catch (e) { tell('flat'); throw e; }
   }; Object.defineProperty(app, 'ready', { get() { if (!ready) { ready = fetching(); ready.catch(() => {}); } return ready; } }); // he's sent for the first time anyone asks
   return app;
@@ -51,19 +59,30 @@ const SIGNS = { quiet: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22.5 9.5-5 5m0
 export const icon = (sign) => `<svg viewBox="0 0 24 24" aria-hidden="true">${SIGNS[sign]}</svg>`;
 export function switches(app, dark) { // dark(on): called when someone changes it. home.html puts it back the way they left it
   const make = (press) => el('button', { type: 'button', class: 'switch', onclick: press }), show = (b, sign, label, down) => { b.innerHTML = icon(sign); b.dataset.sign = sign; b.setAttribute('aria-label', label); if (down !== undefined) b.setAttribute('aria-pressed', down); };
-  const speaker = make(() => app.audio.toggle()), pause = make(() => app.pause()); app.audio.change((on) => show(speaker, on ? 'loud' : 'quiet', 'Music', on)); show(pause, 'pause', 'Pause'); app.listen((what, still) => { if (what === 'pause') show(pause, still ? 'play' : 'pause', still ? 'Play' : 'Pause'); }); const all = el('div', { class: 'switches' }, speaker, pause, outside(app.air, make, show)); if (!dark) return all;
+  const speaker = make(() => app.audio.toggle()), pause = make(() => app.pause()); app.audio.change((on) => show(speaker, on ? 'loud' : 'quiet', 'Music', on)); show(pause, 'pause', 'Pause'); app.listen((what, still) => { if (what === 'pause') show(pause, still ? 'play' : 'pause', still ? 'Play' : 'Pause'); if (what === 'flat') pause.hidden = true; }); const all = el('div', { class: 'switches' }, speaker, pause, outside(app, make, show)); if (!dark) return all;
   const root = document.documentElement, half = make(() => { const on = root.toggleAttribute('data-dark'); try { if (on) localStorage.setItem('nys-dark', '1'); else localStorage.removeItem('nys-dark'); } catch { /* it lasts till they leave */ } said(on); dark(on); }), said = (on) => { show(half, 'half', 'Dark mode', on); document.querySelector('meta[name="theme-color"]').content = on ? '#000000' : '#ffffff'; }; said(root.hasAttribute('data-dark')); all.append(half); return all;
 }
-// What it's like out. The sign says it; hover, and you can leave it as it really is in Toronto, or have any time of day and any weather
-function outside(air, make, show) {
-  const say = (n, what) => el('button', { type: 'button', class: 'choice', onclick: () => air.pick(what, n) }, n), live = say('Live', 'live'), now = el('small'), times = Object.keys(TIMES).map((n) => say(n, 'time')), skies = Object.keys(SKIES).map((n) => say(n, 'sky')), group = (name, kids) => el('div', { class: 'group', role: 'group', 'aria-label': name }, el('span', {}, name), el('div', {}, kids));
-  const keep = () => { menu.style.translate = ''; const q = menu.firstChild.getBoundingClientRect(), m = 12; menu.style.translate = `${Math.max(m - q.left, Math.min(0, innerWidth - m - q.right))}px ${Math.min(0, innerHeight - m - q.bottom)}px`; }, // all of it on screen, in any window
-    open = (on) => { if (on) keep(); box.classList.toggle('open', on); sign.setAttribute('aria-expanded', on); }, sign = make((e) => { if (touch || !e.detail) open(!box.classList.contains('open')); }), // a mouse only has to be over it. A finger or the Enter key opens and shuts it
-    menu = el('div', { class: 'menu' }, el('div', { class: 'card' }, el('div', { class: 'group now' }, live, now), group('Time of day', times), group('Weather', skies), el('a', { href: 'https://weather.gc.ca/en/location/index.html?coords=43.655,-79.383', target: '_blank', rel: 'noopener' }, 'Weather from Environment Canada'))), box = el('div', { class: 'outside' }, sign, menu); let touch = false;
-  box.addEventListener('pointerenter', keep); sign.addEventListener('pointerdown', (e) => { touch = e.pointerType !== 'mouse'; }); addEventListener('pointerdown', (e) => { if (!box.contains(e.target)) open(false); }); box.addEventListener('focusout', (e) => { if (!touch && !box.contains(e.relatedTarget)) open(false); }); box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { open(false); sign.focus(); } }); sign.setAttribute('aria-expanded', false);
+// What it's like out. The sign says it; hover, and you can leave it as it really is in Toronto, or have any time of day and any
+// weather. The street waits while this is open, and nothing changes until you press Save
+function outside(app, make, show) {
+  const { air } = app, as = () => ({ time: air.time, sky: air.sky }); let draft = null, busy = false, touch = false, soon = 0, bye = 0; // draft: what's been picked, and not saved
+  const say = (n, what) => el('button', { type: 'button', class: 'choice', onclick: () => choose(what, n) }, n), live = say('Live', 'live'), now = el('small'), times = Object.keys(TIMES).map((n) => say(n, 'time')), skies = Object.keys(SKIES).map((n) => say(n, 'sky')), group = (name, kids) => el('div', { class: 'group', role: 'group', 'aria-label': name }, el('span', {}, name), el('div', {}, kids));
+  const sign = make((e) => { if (touch || !e.detail) open(!isOpen()); }), save = el('button', { type: 'button', class: 'save', onclick: () => keep() }, 'Save'); // a mouse only has to be over the sign. A finger or the Enter key opens and shuts it
+  const menu = el('div', { class: 'menu' }, el('div', { class: 'card' }, el('div', { class: 'group now' }, live, now), group('Time of day', times), group('Weather', skies), el('div', { class: 'foot' }, el('a', { href: 'https://weather.gc.ca/en/location/index.html?coords=43.655,-79.383', target: '_blank', rel: 'noopener' }, 'Weather from Environment Canada'), save))), box = el('div', { class: 'outside' }, sign, menu);
+  const isOpen = () => box.classList.contains('open'), put = (on) => { box.classList.toggle('open', on); sign.setAttribute('aria-expanded', on); };
+  const place = () => { menu.style.translate = ''; const q = menu.firstChild.getBoundingClientRect(), m = 12; menu.style.translate = `${Math.max(m - q.left, Math.min(0, innerWidth - m - q.right))}px ${Math.min(0, innerHeight - m - q.bottom)}px`; }; // all of it on screen, in any window
+  const mark = () => { const d = draft ?? as(); live.setAttribute('aria-pressed', !d.time && !d.sky); for (const [list, on] of [[times, d.time], [skies, d.sky]]) for (const b of list) b.setAttribute('aria-pressed', b.textContent === on); save.disabled = !draft || busy; };
+  function choose(what, n) { if (busy) return; const d = draft ?? as(); draft = what === 'live' ? { time: null, sky: null } : { ...d, [what]: d[what] === n ? null : n }; if (draft.time === air.time && draft.sky === air.sky) draft = null; mark(); }
+  function open(on) { clearTimeout(bye); if (busy || on === isOpen()) return; clearTimeout(soon); draft = null; if (on) { place(); soon = setTimeout(() => app.rest(true), 150); } else app.rest(false); put(on); mark(); } // passing over it doesn't stop him
+  async function keep() {
+    if (!draft || busy) return; clearTimeout(soon); busy = true; mark(); save.classList.add('loading'); save.setAttribute('aria-label', 'Loading'); const lift = await app.weather(draft);
+    save.classList.remove('loading'); save.removeAttribute('aria-label'); busy = false; draft = null; put(false); mark(); if (document.activeElement === document.body || box.contains(document.activeElement)) sign.focus({ preventScroll: true }); await lift(); if (!isOpen()) app.rest(false);
+  }
+  const mouse = (f) => (e) => { if (e.pointerType === 'mouse') f(); }; box.addEventListener('pointerenter', mouse(() => open(true))); box.addEventListener('pointerleave', mouse(() => { if (!draft) bye = setTimeout(() => open(false), 120); })); // it stays while there's something to save
+  sign.addEventListener('pointerdown', (e) => { touch = e.pointerType !== 'mouse'; }); addEventListener('pointerdown', (e) => { if (!box.contains(e.target)) open(false); }); box.addEventListener('focusout', ({ relatedTarget: to }) => { if (!touch && !box.contains(to) && (to || (!draft && !box.matches(':hover')))) open(false); }); box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { open(false); sign.focus(); } }); put(false);
+  app.listen((what, tier) => { if (what === 'limit') box.hidden = tier !== 'full'; if (what === 'flat') box.hidden = true; }); // nothing to change, or no strength to
   air.change(() => {
     const w = air.sky ? air.sky.toLowerCase() : /snow|flurr|pellet/i.test(air.words) ? 'snow' : /rain|drizzle|thunder|shower|hail/i.test(air.words) ? 'rain' : /fog|mist|haze|smoke/i.test(air.words) ? 'fog' : /cloudy|overcast/i.test(air.words) && !/partly/i.test(air.words) ? 'cloudy' : 'clear';
-    show(sign, w === 'clear' ? (air.night ? 'moon' : 'sun') : w === 'cloudy' ? 'cloud' : w, `Weather and time of day: ${air.live ? 'live from Toronto' : [air.time, air.sky].filter(Boolean).join(', ')}`);
-    live.setAttribute('aria-pressed', air.live); for (const [list, on] of [[times, air.time], [skies, air.sky]]) for (const b of list) b.setAttribute('aria-pressed', b.textContent === on); now.textContent = air.words ? `Toronto, ${air.temp}°, ${air.words.toLowerCase()}` : 'Toronto time';
+    show(sign, w === 'clear' ? (air.night ? 'moon' : 'sun') : w === 'cloudy' ? 'cloud' : w, `Weather and time of day: ${air.live ? 'live from Toronto' : [air.time, air.sky].filter(Boolean).join(', ')}`); mark(); now.textContent = air.words ? `Toronto, ${air.temp}°, ${air.words.toLowerCase()}` : 'Toronto time';
   }); return box;
 }

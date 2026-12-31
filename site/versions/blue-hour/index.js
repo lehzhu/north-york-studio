@@ -11,6 +11,7 @@ function place(his, w, h) {
   const edge = Math.max(12, Math.min(w, h) * 0.035); if (his.top) { const y = his.top + edge * 0.8, room = h - y - edge, wide = Math.min(w - edge * 2, room * 1.6, 620), tall = Math.min(room, wide * 0.92); return [(w - wide) / 2, y + (room - tall) * 0.35, wide, tall]; }
   const wide = Math.min(w - his.left - edge * 1.4, h * 0.94, 760), tall = Math.min(wide * 0.76, h * 0.66); return [w - wide - edge * 1.4, Math.max(edge * 1.2, h * 0.42 - tall * 0.58), wide, tall];
 }
+const calm = matchMedia('(prefers-reduced-motion: reduce), (hover: none)'); // or there's no cursor to go with
 export default {
   id: 'blue-hour', world: blueHour,
   build(app, root) {
@@ -22,8 +23,8 @@ export default {
       fit,
       // Open one, and its panel comes off the sign and fills the window. A small one stays in the bar
       poster: (q) => copy(q, 'poster'), name: (q) => copy(q, 'name'), from(link, box) { const r = link.getBoundingClientRect(), at = (x, y, wide, tall) => ({ left: `${x}px`, top: `${y}px`, width: `${wide}px`, height: `${tall}px` }); return [at(r.left - box.left, r.top - box.top, r.width, r.height), at(0, 0, box.width, box.height)]; },
-      lean(x, y) { sign.style.transform = `translate3d(${(-x * 6).toFixed(2)}px, ${(-y * 3).toFixed(2)}px, 0)`; }, // it's part of the street, so it leans away from the cursor too: only a little, or it'd slip out from under it
-      light({ dark, bright }, { cover }) { const now = `${dark.toFixed(2)} ${cover.toFixed(2)} ${bright > 0.3 ? 1 : 0}`; if (now === was) return; was = now; root.style.setProperty('--lit', dark.toFixed(2)); root.style.setProperty('--cover', cover.toFixed(2)); root.classList.toggle('light', bright > 0.3); }, // its tubes come on with the street lamps
+      lean(x, y) { sign.style.transform = `perspective(1100px) translate3d(${(-x * 6).toFixed(2)}px, ${(-y * 3).toFixed(2)}px, 0)${calm.matches ? '' : ` rotateX(${(y * 1.5).toFixed(3)}deg) rotateY(${(-x * 2.6).toFixed(3)}deg) rotateZ(${(x * y * 0.5).toFixed(3)}deg)`}`; }, // it's part of the street, so it leans away from the cursor too, and swings a little on its posts. Only a little, or it'd slip out from under it
+      light({ dark, bright }, { cover, veiled }) { if (veiled) return; const now = `${dark.toFixed(2)} ${cover.toFixed(2)} ${bright > 0.3 ? 1 : 0}`; if (now === was) return; was = now; root.style.setProperty('--lit', dark.toFixed(2)); root.style.setProperty('--cover', cover.toFixed(2)); root.classList.toggle('light', bright > 0.3); }, // its tubes come on with the street lamps
     };
   },
 };

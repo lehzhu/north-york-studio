@@ -2,10 +2,10 @@
    and how big it is comes from index.js: --x, --y, --w and --t, its left, top, width and height. --h is a hundredth or so of that
    height, and everything on it is measured in those, or in its own panel's size. */
 .blue-hour {
-  --lit: 0; --cover: 0; color: #fff; font: 900 clamp(13px, 1.9cqh, 17px)/1.3 Overpass, "Highway Gothic", "Helvetica Neue", sans-serif; transition: color .8s; &.light { color: #14181d; }
+  --lit: 0; --cover: 0; color: #fff; font: 900 clamp(13px, 1.9cqh, 17px)/1.3 Overpass, "Highway Gothic", "Helvetica Neue", sans-serif; transition: color .8s, --lit .6s, --cover .6s; &.light { color: #14181d; }
   .switches { left: calc(3cqw - 10px); top: calc(3.6cqh - 10px); --card: #fbf8ee; --on: #1d1b17; } .card { border: 3px solid #2c2927; border-radius: 8px; } .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-  .pylon { --h: calc(var(--t) / 61); position: absolute; left: var(--x); top: var(--y); width: var(--w); bottom: -4cqh; will-change: transform; }
+  .pylon { --h: calc(var(--t) / 61); position: absolute; left: var(--x); top: var(--y); width: var(--w); bottom: -4cqh; transform-origin: 50% 32%; will-change: transform; }
   .post { position: absolute; top: calc(4 * var(--h)); bottom: 0; width: clamp(9px, calc(2.6 * var(--h)), 26px); background: linear-gradient(90deg, #14181d, #59626c 36%, #3c444d 62%, #101418); filter: brightness(calc(1.5 - .5 * var(--lit))); } .post:nth-of-type(1) { left: 9%; } .post:nth-of-type(2) { right: 9%; }
 
   .cabinet { position: relative; box-sizing: border-box; width: 100%; height: var(--t); padding: calc(.7 * var(--h)); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: 14fr repeat(3, minmax(0, 11.6fr)) minmax(0, 9.8fr); gap: calc(.55 * var(--h)); background: linear-gradient(90deg, #1f1d1e, #56504d 8%, #3d3837 50%, #56504d 92%, #1f1d1e); border-radius: calc(.6 * var(--h)); box-shadow: 0 0 calc(2 * var(--h)) rgb(255 232 196 / calc(.22 * var(--lit)));
@@ -36,6 +36,7 @@
 
   a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; z-index: 3; } .wait { position: absolute; left: 3cqw; bottom: 4cqh; margin: 0; font-size: 15px; }
 }
+@property --lit { syntax: "<number>"; inherits: true; initial-value: 0; } @property --cover { syntax: "<number>"; inherits: true; initial-value: 0; } /* so they can be faded */
 @keyframes strike { 0%, 26% { filter: brightness(.5); } 12%, 40% { filter: brightness(1.35); } }
 @container site (max-aspect-ratio: 1.35) { .blue-hour .switches { left: 8px; top: 4px; } }
 @media (prefers-reduced-motion: reduce) { .blue-hour .item { animation: none !important; } }

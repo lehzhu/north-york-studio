@@ -1,6 +1,6 @@
 // Toronto, right now. Where the sun is over North York this minute, and what Environment Canada says it's like out (see
-// src/weather.js). Or whatever someone's picked from the menu. Nothing here ever jumps: pick another time of day and the sun runs
-// round to it, pick rain and the clouds come over first.
+// src/weather.js). Or whatever someone's saved from the menu. When the real weather changes it comes over slowly; what's saved is
+// just there, and the page does the fading (stage.js).
 const LAT = 43.7615, LON = -79.4111, RAD = Math.PI / 180, MINUTE = 6e4, DAY = 864e5;
 
 // how high the sun is, and which way (clockwise from north), in degrees
@@ -23,7 +23,7 @@ const SECONDS = { cloud: 1.6, rain: 1.4, snow: 1.6, fog: 1.6, wet: 2.4, cover: 3
 export function toronto(url) {
   const air = { ...CALM, sun: sunAt(Date.now()), hour: 12, live: true, time: null, sky: null, words: '', temp: null, night: false }, listeners = new Set(); let real = CALM, off = 0, asked = 0, first = true, goal = 0, set = 0;
   const aim = (now) => { if (!air.time) return 0; if (now - set > MINUTE) { set = now; goal = TIMES[air.time](now); } return goal - now; };
-  const tell = () => { for (const f of listeners) f(air); }, want = () => (air.sky ? { ...CALM, wind: real.wind, ...SKIES[air.sky] } : real);
+  const tell = () => { for (const f of listeners) f(air); }, want = () => ({ ...(air.sky ? { ...CALM, wind: real.wind, ...SKIES[air.sky] } : real), ...(air.plain && { rain: 0, snow: 0, wet: 0 }) }); // plain: for a machine with enough to do already
   async function ask() {
     if (Date.now() - asked < 9.5 * MINUTE) return; asked = Date.now();
     try { const r = await fetch(url); if (!r.ok) throw new Error(r.status); const now = await r.json(); real = { ...CALM, ...now, thunder: now.thunder ? 1 : 0, fog: Math.max(now.fog, now.rain * 0.18, now.snow * 0.22) }; air.words = now.words; air.temp = now.temp; } catch { asked = Date.now() - 8 * MINUTE; } // no answer: a fair day, and try again before long
@@ -31,11 +31,11 @@ export function toronto(url) {
   }
   air.ready = Promise.race([ask(), new Promise((r) => setTimeout(r, 1500))]); setInterval(() => { if (!document.hidden) ask(); }, MINUTE); document.addEventListener('visibilitychange', () => { if (!document.hidden) ask(); });
   air.change = (f) => { listeners.add(f); f(air); };
-  air.pick = (what, name) => { if (what === 'live') air.time = air.sky = null; else air[what] = air[what] === name ? null : name; air.live = !air.time && !air.sky; set = 0; tell(); };
+  air.set = ({ time = null, sky = null } = {}) => { Object.assign(air, { time, sky, live: !time && !sky }); set = 0; tell(); };
   air.update = (dt) => {
     const now = Date.now(), to = aim(now), gap = to - off; off = Math.abs(gap) < 2e4 ? to : off + gap * (1 - Math.exp(-dt * 1.7)); air.sun = sunAt(now + off); air.hour = (((now + off) / 36e5 + LON / 15) % 24 + 24) % 24;
     const w = want(); for (const k in SECONDS) air[k] += (w[k] - air[k]) * (1 - Math.exp((-dt * 2.2) / SECONDS[k])); const night = air.sun.high < -1.5; if (night !== air.night) { air.night = night; tell(); }
   };
-  air.jump = () => { set = 0; off = aim(Date.now()); air.update(0); Object.assign(air, Object.fromEntries(Object.keys(SECONDS).map((k) => [k, want()[k]]))); }; // straight there, for pictures and tests
+  air.jump = () => { set = 0; off = aim(Date.now()); air.update(0); Object.assign(air, Object.fromEntries(Object.keys(SECONDS).map((k) => [k, want()[k]]))); }; // straight there
   air.update(0); return air;
 }

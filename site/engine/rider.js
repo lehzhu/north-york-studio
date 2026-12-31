@@ -98,6 +98,12 @@ class Rider {
     this.wait = null; if (this.takes[this.doing].kind !== next.kind || next.kind === 'rail') for (const o of this.course) if (o.x > 0) o.going = true; this.doing = name; this.count = 0; this.#start(name, at === null ? 0.28 : 0.16, at); return true;
   }
 
+  // The middle of a trick, for a picture that doesn't move. He does it from the start, all at once
+  pose(name) {
+    const { air, grind } = this.takes[name], [a, b] = (grind ?? air)?.[0] ?? [1.2, 1.2]; for (const o of this.course.splice(0)) { o.object.removeFromParent(); o.spare.push(o.object); } for (const l of this.live.splice(0)) l.action.stop();
+    this.doing = name; this.wait = null; this.v = 0; this.#start(name, 0); for (let i = 0; i < 400 && this.now.t < (a + b) / 2; i++) this.update(FRAME);
+  }
+
   // dt: seconds. Returns how far the world went by
   update(dt) {
     const now = this.now; this.v = roll(this.live, dt); const step = this.v * dt;

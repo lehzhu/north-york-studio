@@ -17,9 +17,13 @@ Your first visit is a coin toss, and every visit after that gets the other one, 
 
 It's Toronto's, live. The sun is where it really is over North York (`site/engine/toronto.js` works it out), and the rest is what [Environment Canada](https://weather.gc.ca) says: cloud, rain, snow, fog, wind, and how much snow is on the ground. The page asks for it every ten minutes at `/weather.json`, which the Worker puts together from two of their feeds (`src/weather.js`) and keeps for five. If they don't answer, it's a fair day, with the sun still in the right place.
 
-The sign next to pause says what it's like out. Hover over it to leave it live, or to have any time of day and any weather.
+The sign next to pause says what it's like out. Hover over it and he waits while you leave it live, or pick a time of day or a weather. Nothing changes until you press Save. Then a picture of how it was stays up while the new one is got ready behind it, and one fades into the other, so nothing sticks (`stage.js`).
 
 Everything is lit by that, and nothing is painted on (`site/engine/light.js`). One table says what colour the sky, the clouds and the sun are at every height of the sun, and at five below the horizon it's the sky from the drone film. Street lamps come on as it gets dark, one at a time, and light the ground, the trees and him. Windows do too. Rain wets the road and the road shows the street in it (`ground.js`), snow settles on what's not been driven on, and the trees are in leaf when Toronto's are (`trees.js`).
+
+## On a slow machine
+
+When the page opens it times a few whole frames, and it goes on watching. First it draws fewer dots. If that's not enough, the weather is left out and its sign goes away. If it still can't keep up, he's a picture: caught in the middle of the trick, and a new one when you point at something else. Play sets him going anyway. A machine that was only busy gets everything back a few seconds later. `?spec=full`, `light` or `still` asks for one of the three, and `npm run dev` always gives the full one.
 
 ## Opening a project
 
@@ -61,15 +65,13 @@ Every push to `main` deploys automatically through Cloudflare Workers Builds (bu
 
 ### The music
 
-It's the drone film's own soundtrack, off until someone presses the speaker, and the only sound there is. Like the film it lives in R2 (`nys-media`), not in this repo. Copy it out of the film without re-encoding, and put it beside it, once:
+It's the drone film's own song, off until someone presses the speaker, and the only sound there is. It has a file of its own, 4.5 MB where the film is 135. Like the film it lives in R2 (`nys-media`), not in this repo. If it ever has to be put back:
 
 ```sh
 curl -o video1.mp4 https://northyorkstudio.com/media/video1.mp4
-ffmpeg -i video1.mp4 -vn -c:a copy music.m4a
-npx wrangler r2 object put nys-media/music.m4a --file music.m4a --remote
+ffmpeg -i video1.mp4 -vn -q:a 4 music.mp3
+npx wrangler r2 object put nys-media/music.mp3 --file music.mp3 --content-type audio/mpeg --remote
 ```
-
-Until that's done the page plays the sound from the film itself, which works but downloads far more than it needs.
 
 ## Changing a trick, or adding one
 
