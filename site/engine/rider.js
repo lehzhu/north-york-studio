@@ -118,7 +118,7 @@ class Rider {
     const { place, doing } = this, take = this.takes[doing]; if (!place || take.mark === null) return;
     this.#reach().forEach((x, k) => {
       const mine = this.rep + k, there = this.course.find((o) => o.rep === mine && !o.going); if (there) { if (Math.abs(x - there.x) < 0.6) { there.off = x - there.x; return; } there.going = true; } // been watching it come: take out the last centimetre on the way
-      const what = take.kind === 'rail' ? doing : take.kind, spare = (place.pool[what] ??= []), object = spare.pop() ?? place.make(what, take); object.visible = true; place.scene.add(object); this.course.push({ rep: mine, x, off: 0, up: k ? 1 : 0, going: false, object, spare });
+      const what = take.kind === 'rail' ? doing : take.kind, spare = (place.pool[what] ??= []), object = spare.pop() ?? place.make(what, take); object.visible = true; object.position.x = x; object.scale.y = 0.001; place.scene.add(object); this.course.push({ rep: mine, x, off: 0, up: 0, tall: 0, going: false, object, spare }); // it's drawn before it's next moved, so it has to be in its place, and still flat, from the start
     });
   }
   // How far off the next few marks are. Nobody can know but him, so he skates it first on paper
@@ -134,9 +134,9 @@ class Rider {
   #pass(step, dt) {
     for (const o of [...this.course]) {
       const fix = o.off * Math.min(1, dt * 5); o.off -= fix; o.x += fix - step; o.object.position.x = o.x;
-      if (o.going) o.up -= dt * 6; else if (o.up < 1) o.up = Math.min(1, o.up + dt * 3.4); const u = o.up - 1; o.object.scale.y = Math.max(0.001, o.going ? o.up : 1 + 2.7 * u ** 3 + 1.7 * u ** 2); // springs up out of the ground, a little too far and back
+      if (o.going) o.tall -= dt * 5; else if (o.up < 1) { o.up = Math.min(1, o.up + dt * 3); o.tall = smooth(o.up); } o.object.scale.y = Math.max(0.001, o.tall); // comes up out of the ground, and goes back into it from however far up it had got
       const { back } = this.place; if (back > 60 && o.x < 40 - back) o.object.scale.y *= clamp((o.x + back) / 40, 0.01, 1); // a dot by now, and smaller every step
-      if (o.x < -back || o.up <= 0) { o.object.removeFromParent(); o.spare.push(o.object); this.course.splice(this.course.indexOf(o), 1); }
+      if (o.x < -back || (o.going && o.tall <= 0)) { o.object.removeFromParent(); o.spare.push(o.object); this.course.splice(this.course.indexOf(o), 1); }
     }
   }
 }
