@@ -1,7 +1,7 @@
 // Fisheye: how skate videos have always been shot. Someone rolls alongside with a camera held at knee height and a lens that sees
 // nearly everything. The picture is drawn wide, then bent into the circle such a lens throws.
 import * as THREE from 'three';
-import { belt, blotches, cards, cone, contact, dice, image, painted, pick, speckle, TREE, treeSize, wedge } from '../../engine/kit.js';
+import { belt, blotches, cards, cone, contact, dice, image, painted, pick, speckle, TREE, treeSize, wedge, ledge } from '../../engine/kit.js';
 import { skyDome, towers } from '../../engine/city.js';
 
 const HALF = 61; // degrees from the middle of the picture to its edge
@@ -33,7 +33,7 @@ export async function fisheye(base) {
   const shade = contact(0.5); scene.add(shade);
 
   const slab = new THREE.MeshStandardMaterial({ map: stone, color: '#fff9ee', roughness: 0.85 }), bar = new THREE.MeshStandardMaterial({ color: '#d9362b', roughness: 0.4, metalness: 0.2 }), ply = new THREE.MeshStandardMaterial({ color: '#d9ac72', roughness: 0.7 });
-  const props = (name, take) => { const g = new THREE.Group(), put = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; g.add(m); }; if (take.ramp) g.add(wedge(take.ramp, 1.2, ply)); else if (!take.rail) return cone(); else { const { from, to, y } = take.rail, L = to - from; if (name === 'fifty') { put(new THREE.BoxGeometry(L, y - 0.02, 0.6).translate(L / 2, (y - 0.02) / 2, -0.26), slab); put(new THREE.BoxGeometry(L, 0.05, 0.05).translate(L / 2, y - 0.03, 0.03), bar); } else { put(new THREE.CylinderGeometry(0.028, 0.028, L, 14).rotateZ(Math.PI / 2).translate(L / 2, y - 0.028, 0), bar); for (const x of [0.35, L / 2, L - 0.35]) put(new THREE.CylinderGeometry(0.022, 0.022, y, 10).translate(x, y / 2, 0), bar); } } return g; };
+  const props = (name, take) => { const g = new THREE.Group(), put = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; g.add(m); }; if (take.ramp) g.add(wedge(take.ramp, 1.2, ply)); else if (!take.rail) return cone(); else { const { from, to, y } = take.rail, L = to - from; if (name === 'fifty') { for (const [w, h, d, up, to, mat] of ledge(L, y)) put(new THREE.BoxGeometry(w, h, d).translate(L / 2, up, to), mat ? bar : slab); } else { put(new THREE.CylinderGeometry(0.028, 0.028, L, 14).rotateZ(Math.PI / 2).translate(L / 2, y - 0.028, 0), bar); for (const x of [0.35, L / 2, L - 0.35]) put(new THREE.CylinderGeometry(0.022, 0.022, y, 10).translate(x, y / 2, 0), bar); } } return g; };
 
   // ---- the lens
   const wide = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: 4 }), lens = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { picture: { value: wide.texture }, middle: { value: new THREE.Vector2() }, radius: { value: 1 }, half: { value: THREE.MathUtils.degToRad(HALF) } }, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',

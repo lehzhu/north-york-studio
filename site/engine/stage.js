@@ -9,11 +9,11 @@ export class Stage {
     new ResizeObserver(() => this.size()).observe(canvas); this.last = 0; this.tick = this.tick.bind(this); requestAnimationFrame(this.tick);
     rider.on.sound = (e) => sound.hit(e);
   }
-  // world: { scene, camera, props(name, take), pool, frame(state), size?(w, h), draw?(gl), leave?() }
+  // world: { scene, camera, props(what, take), pool, frame(state), size?(w, h), draw?(gl), leave?() }
   show(world) {
     this.world?.leave?.(); this.world = world; world.scene.add(this.rider.group); this.gl.toneMapping = world.tone ?? THREE.ACESFilmicToneMapping; this.gl.toneMappingExposure = world.exposure ?? 1; this.sharp = 1; this.seen = -60; this.tried = 0; this.settled = false; this.size();
     // build one of each thing he rides now, so the first ramp doesn't cost a stutter when it turns up
-    if (!world.pool) { world.pool = {}; for (const name of ['kickflip', 'indy', 'fifty', 'boardslide']) { const o = world.props(name, this.rider.takes[name]); world.scene.add(o); world.pool[name] = [o]; } this.gl.compile(world.scene, world.camera); for (const [o] of Object.values(world.pool)) o.removeFromParent(); }
+    if (!world.pool) { world.pool = {}; const T = this.rider.takes; for (const [what, take] of [['cone', T.kickflip], ['ramp', T.indy], ['fifty', T.fifty], ['boardslide', T.boardslide]]) { const o = world.props(what, take); world.scene.add(o); world.pool[what] = [o]; } this.gl.compile(world.scene, world.camera); for (const [o] of Object.values(world.pool)) o.removeFromParent(); }
     this.rider.settle(world.scene, world.props, world.pool);
   }
   size() {

@@ -30,17 +30,17 @@ async function model(base, progress) {
 //   from, done: the part that's used; he's standing the same way at both ends, so any take can follow any other
 //   hold: while he's committed (on the ramp, in the air, on the rail) and can't change his mind
 //   mark: the moment he reaches the front of the ramp or rail, or is highest over the cone
+//   stand, free: up to the one he's still just standing there, and from the other he's as good as standing again
+//   kind: what he does it on
 function plan(t) {
-  const off = [...(t.air ?? []), ...(t.grind ?? [])], up = Math.min(...off.map((q) => q[0])), down = Math.max(...off.map((q) => q[1])), k = t.ramp ? 0.8 : t.rail ? 0.9 : 1;
-  // in the game he hit ramps and rails faster than one push gets him here: shorten the ground they cover, and his pace stays even
-  t.v = t.v.map((v) => v * k); for (const q of [t.ramp, t.rail]) if (q) for (const side of ['from', 'to', 'long']) if (q[side]) q[side] *= k;
-  t.from = t.ramp || t.rail ? 0 : 0.1; t.done = off.length ? down + (t.ramp ? 0.3 : 0.36) : 2.2; t.hold = off.length ? [up - (t.ramp ? 0.45 : 0.1), down + 0.1] : [9, 9]; t.settle = t.ramp || t.rail ? 3.2 : 1.1;
-  const front = (t.ramp ?? t.rail)?.from; t.mark = null; if (front) { let x = 0; t.mark = 0; while (x < front) { x += sample(t.v, t.mark * 20) * 0.001; t.mark += 0.001; } } else if (t.air) t.mark = (t.air[0][0] + t.air[0][1]) / 2;
+  const off = [...(t.air ?? []), ...(t.grind ?? [])], up = Math.min(...off.map((q) => q[0])), down = Math.max(...off.map((q) => q[1]));
+  t.from = t.ramp || t.rail ? 0 : 0.1; t.done = off.length ? down + (t.ramp ? 0.3 : 0.36) : 2.2; t.hold = off.length ? [up - (t.ramp ? 0.45 : 0.1), down + 0.1] : [9, 9]; t.settle = t.ramp || t.rail ? 3.2 : 1.1; t.stand = t.ramp || t.rail ? 0.45 : off.length ? 0.18 : 0.3; t.free = t.done - (t.ramp ? 0.05 : off.length ? 0.14 : 0.02);
+  t.kind = t.ramp ? 'ramp' : t.rail ? 'rail' : t.air ? 'cone' : null; const front = (t.ramp ?? t.rail)?.from; t.mark = null; if (front) { let x = 0; t.mark = 0; while (x < front) { x += sample(t.v, t.mark * 20) * 0.001; t.mark += 0.001; } } else if (t.air) t.mark = (t.air[0][0] + t.air[0][1]) / 2;
 }
-const PART = { [PUSH]: { from: 0.15, done: 1.2 } }; // one stroke of the long take
+const PART = { [PUSH]: { from: 0.15, done: 1.2 } }, FOOTDOWN = 0.24; // one stroke of the long take, and when his foot leaves the board for it
 
 // A take, being played. ease carries over the speed he already had; it evens out in a second or so
-const play = (name, take, v, fade = FADE) => { const { from, done } = PART[name] ?? take; return { name, take, t: from, from, done, w: fade ? 0 : 1, fade, ease: v ? clamp(v / sample(take.v, from * 20), 0.5, 1.8) : 1, show: 0, trick: name !== PUSH, landed: false }; };
+const play = (name, take, v, fade = FADE, at = null) => { const { from, done } = PART[name] ?? take; return { name, take, t: at ?? from, from, done, w: fade ? 0 : 1, fade, ease: v ? clamp(v / sample(take.v, (at ?? from) * 20), 0.5, 1.8) : 1, show: 0, trick: name !== PUSH, landed: false }; };
 // Moves what's playing on by dt and says how fast he's going. The newest fades in over whatever is still showing beneath it
 const roll = (live, dt) => {
   const now = live.at(-1); let left = 1, v = 0; now.w = now.fade ? Math.min(1, now.w + dt / now.fade) : 1;
@@ -73,20 +73,24 @@ class Rider {
   deck({ map, ply }) { this.art.map = map; this.art.needsUpdate = true; const m = this.root.getObjectByName('art').material; if (m !== this.art) { m.map = map; m.needsUpdate = true; } if (ply) this.ply.color.set(ply); }
 
   get now() { return this.live.at(-1); }
-  get held() { const { trick, take, t } = this.now; return trick && t > take.hold[0] && t < take.hold[1]; }
   get height() { return this.parts.rider.position.y; } // of the wheels, off the ground
 
-  // Ask for a different trick, over and over from now on. He goes straight into it, unless he's in the middle of one: then he lands
-  // it first. begin() is called when he does. With patience he finishes this time round before he changes
+  // Ask for a different trick, over and over from now on. begin() is called when he starts it. He only changes where the one runs
+  // into the other without a join you could see: standing on the board, either side of a push or at the end of a trick; or still
+  // crouching, if the new one starts the same way. With patience he finishes this time round, push and all
   loop(name, begin = () => {}, { patience = false } = {}) { if (!this.takes[name]) throw new Error(`no take called ${name}`); if (name === this.doing) { this.wait = null; begin(); } else this.wait = { name, begin, patience }; }
 
-  #start(name, fade = FADE) {
-    const take = this.takes[name], l = play(name, take, this.v, fade); let action = this.actions[name].find((a) => !this.live.some((q) => q.action === a));
+  #start(name, fade = FADE, at = null) {
+    const take = this.takes[name], l = play(name, take, this.v, fade, at); let action = this.actions[name].find((a) => !this.live.some((q) => q.action === a));
     if (!action) { const i = this.live.findIndex((q) => q.name === name); action = this.live[i].action; action.stop(); this.live.splice(i, 1); } // both busy: take over the older
     action.reset(); action.time = l.t; action.setEffectiveWeight(0); action.play(); l.action = action; this.live.push(l); if (!l.trick) return;
-    this.rep++; this.count++; this.#lay(); this.on.trick(name, this.count);
+    if (at === null) this.rep++; this.count++; this.#lay(); this.on.trick(name, this.count);
   }
-  #change() { const { name, begin } = this.wait; this.wait = null; this.doing = name; this.count = 0; for (const o of this.course) if (o.x > 0) o.going = true; begin(); this.#start(name); }
+  #change() {
+    const { name, begin, patience } = this.wait, now = this.now, next = this.takes[name], same = next.kind === now.take.kind && next.kind !== 'rail' && next.kind !== null; let at = null;
+    if (now.trick) { if (now.t > now.take.stand && now.t < now.take.free) { if (patience || !same || now.t > now.take.hold[0] - 0.08) return false; at = Math.max(next.from, (now.t * next.hold[0]) / now.take.hold[0]); } else if (patience && now.t < now.take.done + 9) return false; } else if (now.t > (patience ? 0 : FOOTDOWN) && now.t < now.done - 0.02) return false;
+    this.wait = null; if (this.takes[this.doing].kind !== next.kind || next.kind === 'rail') for (const o of this.course) if (o.x > 0) o.going = true; this.doing = name; this.count = 0; begin(); this.#start(name, at === null ? 0.28 : 0.16, at); return true;
+  }
 
   // dt: seconds. Returns how far the world went by
   update(dt) {
@@ -97,7 +101,7 @@ class Rider {
     this.#pass(step, dt);
     const down = now.take.air?.at(-1)[1]; if (now.trick && down && !now.landed && now.t >= down) { now.landed = true; this.on.land(now.name, this.count); }
     const over = now.t >= now.done; if (over && now.trick) this.on.done(now.name, this.count);
-    if (this.wait && !this.held && (!this.wait.patience || (over && !now.trick))) this.#change(); else if (over) this.#start(now.trick ? PUSH : this.doing);
+    if (!(this.wait && this.#change()) && over) this.#start(now.trick ? PUSH : this.doing);
     return step;
   }
 
@@ -107,8 +111,8 @@ class Rider {
   #lay() {
     const { place, doing } = this, take = this.takes[doing]; if (!place || take.mark === null) return;
     this.#reach().forEach((x, k) => {
-      const mine = this.rep + k, there = this.course.find((o) => o.rep === mine && !o.going); if (there) { there.off = x - there.x; return; } // been watching it come: take out the last centimetre on the way
-      const spare = (place.pool[doing] ??= []), object = spare.pop() ?? place.make(doing, take); object.visible = true; place.scene.add(object); this.course.push({ rep: mine, x, off: 0, up: k ? 1 : 0, going: false, object, spare });
+      const mine = this.rep + k, there = this.course.find((o) => o.rep === mine && !o.going); if (there) { if (Math.abs(x - there.x) < 0.6) { there.off = x - there.x; return; } there.going = true; } // been watching it come: take out the last centimetre on the way
+      const what = take.kind === 'rail' ? doing : take.kind, spare = (place.pool[what] ??= []), object = spare.pop() ?? place.make(what, take); object.visible = true; place.scene.add(object); this.course.push({ rep: mine, x, off: 0, up: k ? 1 : 0, going: false, object, spare });
     });
   }
   // How far off the next few marks are. Nobody can know but him, so he skates it first on paper
@@ -117,7 +121,7 @@ class Rider {
     for (let i = 0; i < 1500 && out.length < AHEAD; i++) {
       const now = live.at(-1); v = roll(live, FRAME); far += v * FRAME; if (now.w >= 1) live = [now];
       if (now.trick && !seen && now.t >= now.take.mark) { out.push(far); seen = true; }
-      if (now.t >= now.done) { const next = now.trick ? PUSH : doing; if (!now.trick) seen = false; live.push(play(next, this.takes[next], v)); }
+      if (now.t >= now.done - 1e-6) { const next = now.trick ? PUSH : doing; if (!now.trick) seen = false; live.push(play(next, this.takes[next], v)); }
     }
     return out;
   }

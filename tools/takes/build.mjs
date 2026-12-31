@@ -2,7 +2,7 @@
 // takes.json (how fast he's going, what's heard, and what he's riding over)
 import { NodeIO, Accessor } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { weld, simplify, prune, dedup, quantize, meshopt, resample, reorder } from '@gltf-transform/functions';
-import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer'; import sharp from 'sharp'; import { readFileSync, writeFileSync, statSync } from 'node:fs'; import { TAKES } from './takes.mjs';
+import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer'; import sharp from 'sharp'; import { readFileSync, writeFileSync, statSync } from 'node:fs'; import { TAKES } from './takes.mjs'; import { polish, skeleton } from './polish.mjs';
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const RAW = new URL('./raw/', import.meta.url).pathname, OUT = process.argv[2] ? `${process.argv[2].replace(/\/$/, '')}/` : new URL('../../public/skate/', import.meta.url).pathname;
@@ -37,9 +37,10 @@ const REST = JSON.parse(readFileSync(RAW + 'rest.json', 'utf8')), BONES = REST.m
 const SKIP = new Set(['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase']), TRACKS = [['rider', 0, 3], ['board', 7, 10], ['Hips', 14, 17], ...BONES.slice(1).map((n, i) => [n, null, 21 + i * 4]).filter(([n]) => !SKIP.has(n)), ['shoeL', 105, 108], ['shoeR', 112, 115]];
 const dot = (a, b, k) => a[k] * b[k] + a[k + 1] * b[k + 1] + a[k + 2] * b[k + 2] + a[k + 3] * b[k + 3], TURNS = [3, 10, ...BONES.map((_, i) => 17 + i * 4), 108, 115], isTurn = new Map(TURNS.map((k) => [k, 1]));
 const mix = (a, b, w) => { const o = a.slice(); for (let k = 0; k < a.length;) if (isTurn.has(k)) { const s = dot(a, b, k) < 0 ? -1 : 1; let l = 0; for (let i = 0; i < 4; i++) { o[k + i] = a[k + i] * (1 - w) + b[k + i] * s * w; l += o[k + i] ** 2; } l = Math.sqrt(l); for (let i = 0; i < 4; i++) o[k + i] /= l; k += 4; } else { o[k] = a[k] + (b[k] - a[k]) * w; k++; } return o; };
+const kin = {}, frames = {}; for (const n of root.listNodes()) { const p = n.getParentNode()?.getName(); if (p && (BONES.includes(n.getName()) || /^(Scene|Armature|board|shoeL|shoeR)$/.test(n.getName()))) kin[n.getName()] = p; } for (const n of ['Scene', 'Armature']) frames[n] = node(n).getMatrix(); const him = skeleton(REST, kin, frames);
 const buffer = root.listBuffers()[0], meta = {}, FPS = 60, r3 = (x) => +x.toFixed(3);
 for (const t of TAKES) {
-  const raw = JSON.parse(readFileSync(`${RAW}${t.name}.json`, 'utf8')); let a = Math.round((t.from ?? 0) * 60), b = Math.min(raw.frames.length - 1, Math.round((t.to ?? 1e9) * 60)), F = raw.frames.slice(a, b + 1).map((f) => f.slice());
+  const raw = JSON.parse(readFileSync(`${RAW}${t.name}.json`, 'utf8')); let a = Math.round((t.from ?? 0) * 60), b = Math.min(raw.frames.length - 1, Math.round((t.to ?? 1e9) * 60)), F = polish(raw, t, him).slice(a, b + 1), pace = t.pace ?? 1;
   const z0 = F[0][2], gone = F.map((f) => f[2] - z0); let speed = gone.map((_, i) => { const p = Math.max(0, i - 1), q = Math.min(gone.length - 1, i + 1); return ((gone[q] - gone[p]) / (q - p)) * 60; });
   // where the game sets him down a centimetre from where he was, that isn't speed: take the middle of five, then soften
   { const m = speed.map((_, i) => speed.slice(Math.max(0, i - 4), i + 5).sort((p, q) => p - q)).map((l) => l[l.length >> 1]); speed = m.map((_, i) => { let s = 0, w = 0; for (let k = -4; k <= 4; k++) { const j = Math.min(m.length - 1, Math.max(0, i + k)), g = Math.exp(-k * k / 6); s += m[j] * g; w += g; } return s / w; }); }
@@ -52,7 +53,7 @@ for (const t of TAKES) {
   for (const [n, p, q] of TRACKS) { if (p !== null) add(n, 'translation', p, 3); add(n, 'rotation', q, 4); }
   const v = []; for (let i = 0; i < speed.length; i += 3) v.push(+speed[i].toFixed(2)); // 20 a second
   const ev = raw.sound.map(([f, ...e]) => [r3((f - a) / 60), ...e.map((x) => (typeof x === 'number' ? +x.toFixed(2) : x))]).filter(([s]) => s >= 0 && s <= (b - a) / 60), grind = raw.info.slice(a, b + 1).map((q) => q[2]), air = raw.info.slice(a, b + 1).map((q) => q[1]), runs = (L) => { const o = []; let s = -1; L.forEach((q, i) => { if (q && s < 0) s = i; if (!q && s >= 0) { o.push([r3(s / 60), r3(i / 60)]); s = -1; } }); if (s >= 0) o.push([r3(s / 60), r3(L.length / 60)]); return o; };
-  meta[t.name] = { long: r3((F.length - 1) / 60), v, ...(ev.length && { ev }), ...(runs(air).length && { air: runs(air) }), ...(runs(grind).length && { grind: runs(grind) }), top: r3(Math.max(...F.map((f) => f[1]))), ...(raw.rails?.length && { rail: { from: r3(raw.rails[0].a[2] - z0), to: r3(raw.rails[0].b[2] - z0), y: raw.rails[0].a[1] } }), ...(t.ramp && { ramp: { from: r3(t.ramp[0] - z0), long: t.ramp[1], high: t.ramp[2] } }), ...(t.loop && { loop: 1 }) };
+  meta[t.name] = { long: r3((F.length - 1) / 60), v, ...(ev.length && { ev }), ...(runs(air).length && { air: runs(air) }), ...(runs(grind).length && { grind: runs(grind) }), top: r3(Math.max(...F.map((f) => f[1]))), ...(raw.rails?.length && { rail: { from: r3(raw.rails[0].a[2] * pace - z0), to: r3(raw.rails[0].b[2] * pace - z0), y: raw.rails[0].a[1] } }), ...(t.ramp && { ramp: { from: r3(t.ramp[0] * pace - z0), long: r3(t.ramp[1] * pace), high: t.ramp[2] } }), ...(t.loop && { loop: 1 }) };
 }
 await doc.transform(resample({ tolerance: 0.0004 }), prune({ keepAttributes: true }), dedup(), reorder({ encoder: MeshoptEncoder }), quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 12, quantizeWeight: 8 }));
 { const { EXTMeshoptCompression } = await import('@gltf-transform/extensions'); doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER }); }

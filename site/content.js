@@ -11,10 +11,10 @@ export const ITEMS = [
   { id: 'gym', word: 'Gym', say: 'Where in the GTA you’re far from one.', href: 'https://gym.parallai.com', trick: 'heelflip' },
   { id: 'wiz', word: 'Wiz', say: 'Pick a plane and sit in any seat, in 3D.', href: 'https://wiz.parallai.com', trick: 'melon' },
   { id: 'orion', word: 'Orion', say: 'Artemis II around the Moon, in 3D.', href: 'https://orion.northyorkstudio.com', trick: 'nosegrab' },
-  { id: 'hinge', word: 'Hinge', say: 'Real App Store reviews of Hinge.', href: 'https://hinge.northyorkstudio.com', trick: 'shove' },
+  { id: 'hinge', word: 'Hinge', say: 'Real App Store reviews of Hinge.', href: 'https://hinge.northyorkstudio.com', trick: 'shove360' },
   { id: 'leon', word: 'Leon', say: 'I made all of these.', href: 'https://lhzhu.com', trick: 'kickerflip' },
 ];
 export const byId = Object.fromEntries(ITEMS.map((q) => [q.id, q]));
 
 // what each trick is called, for the places in the scenery that say so
-export const CALLED = { kickflip: 'Kickflip', tre: 'Tre flip', boardslide: 'Boardslide', indy: 'Indy', double: 'Double', fifty: '50-50', manual: 'Manual', heelflip: 'Heelflip', melon: 'Melon', nosegrab: 'Nosegrab', shove: 'Shove-it', kickerflip: 'Kickflip' };
+export const CALLED = { kickflip: 'Kickflip', tre: 'Tre flip', boardslide: 'Boardslide', indy: 'Indy', double: 'Double', fifty: '50-50', manual: 'Manual', heelflip: 'Heelflip', melon: 'Melon', nosegrab: 'Nosegrab', shove360: '360 shove-it', kickerflip: 'Kickflip' };

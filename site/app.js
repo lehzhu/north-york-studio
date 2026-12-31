@@ -25,6 +25,7 @@ export function createApp({ base, canvas, music }) {
   const tour = (_, count) => { if (!touch.matches || count < (picked ? 2 : 1)) return; const next = ITEMS[(ITEMS.indexOf(picked) + 1) % ITEMS.length]; pointed = next; tell('point', next); app.pick(next.id, { patience: true }); };
   app.ready = (async () => { try {
     [rider] = await Promise.all([loadRider(`${base}skate/`, (got, all) => tell('loading', all ? Math.min(1, got / all) : null)), lettering()]); rider.deck(board('skate')); stage = new Stage(canvas, { rider, lean, sound: audio });
+    const idle = window.requestIdleCallback ?? ((f) => setTimeout(f, 60)), rest = ITEMS.map((q) => q.id), next = () => { const id = rest.shift(); if (!id) return; stage.gl.initTexture(board(id).map); idle(next); }; idle(next); // draw every board now, not when he changes onto it
     rider.on.trick = (name) => tell('trick', name); rider.on.done = tour; if (picked) app.pick(picked.id); tell('ready'); } catch (e) { tell('flat'); throw e; }
   })(); app.ready.catch(() => {});
   return app;

@@ -49,3 +49,6 @@ export function cone({ body = '#ff6a1f', band = '#f4f1ea', foot = '#23262b' } = 
   const g = new THREE.Group(), add = (geo, color) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.55 })); m.castShadow = m.receiveShadow = true; g.add(m); };
   add(new THREE.BoxGeometry(0.3, 0.025, 0.3).translate(0, 0.0125, 0), foot); add(new THREE.CylinderGeometry(0.022, 0.108, 0.33, 28).translate(0, 0.19, 0), body); add(new THREE.CylinderGeometry(0.0525, 0.0785, 0.1, 28).translate(0, 0.2, 0), band); return g;
 }
+// a ledge to grind: boxes as [long, tall, deep, middle's height, middle's depth, steel?]. y is its top. Its face stands 59 mm out
+// from the middle of the board, against the inside of his outer wheels, which is where tools/takes/polish.mjs has him lock on
+export const ledge = (L, y, face = 0.059, deep = 0.46) => [[L - 0.004, y - 0.004, deep - 0.004, (y - 0.004) / 2, face - deep / 2 - 0.002, 0], [L, 0.045, 0.045, y - 0.0225, face - 0.0225, 1]];
