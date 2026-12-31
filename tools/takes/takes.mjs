@@ -16,6 +16,5 @@ export const TAKES = [
   { name: 'boardslide', v: 4, long: 3200, pace: 0.9, goal: 'boardslide', tries: 10, rails: [{ a: [0, 0.4, 4.3], b: [0, 0.4, 7.4] }], keys: [...jump(430, 850), [1040, 'down', 'KeyA'], [1360, 'up', 'KeyA']] },
   { name: 'indy', ...ramp, goal: 'indy', tries: 3, keys: [...air, [1240, 'right', true], [1830, 'right', false]] },
   { name: 'melon', ...ramp, goal: 'melon', tries: 3, keys: [...air, [1220, 'right', true], [1230, 'flick', -90, 60], [1830, 'right', false]] },
-  { name: 'nosegrab', ...ramp, goal: 'nosegrab', tries: 3, keys: [...air, [1220, 'right', true], [1230, 'flick', 0, 60, -90], [1830, 'right', false]] },
   { name: 'kickerflip', ...ramp, v: 4.7, goal: 'kickflip', tries: 3, keys: [...jump(380, 1050), [1085, 'flick', -170, 60]] },
 ];

@@ -1,6 +1,7 @@
-// Pieces of North York that more than one direction is built from: surfaces painted on the spot, sprites, and belts that bring
-// things round again once they've gone past.
+// Pieces of North York that both versions are built from: surfaces painted on the spot, sprites, and belts that bring things round
+// again once they've gone past.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const dice = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const pick = (r, list) => list[Math.floor(r() * list.length)];
@@ -15,9 +16,16 @@ export function speckle(x, w, h, amount, seed = 1) { const r = dice(seed), d = x
 export function blotches(x, w, h, n, colours, r0, r1, seed) { const r = dice(seed); for (let i = 0; i < n; i++) { const a = r() * w, b = r() * h, q = r0 + r() * (r1 - r0), c = pick(r, colours); for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { if (a + dx + q < 0 || a + dx - q > w || b + dy + q < 0 || b + dy - q > h) continue; const g = x.createRadialGradient(a + dx, b + dy, 0, a + dx, b + dy, q); g.addColorStop(0, c); g.addColorStop(1, c.replace(/[\d.]+\)$/, '0)')); x.fillStyle = g; x.fillRect(a + dx - q, b + dy - q, q * 2, q * 2); } } }
 export function cracks(x, w, h, n, colour, seed) { const r = dice(seed); x.strokeStyle = colour; for (let i = 0; i < n; i++) { let a = r() * w, b = r() * h, t = r() * 6.28; x.lineWidth = 0.7 + r() * 1.6; x.beginPath(); x.moveTo(a, b); for (let k = 0; k < 14 + r() * 20; k++) { t += (r() - 0.5) * 1.1; a += Math.cos(t) * 14; b += Math.sin(t) * 14; x.lineTo(a, b); } x.stroke(); } }
 
-// ---- a belt: things standing along the road, coming round again
+// ---- a belt: things standing along the road, coming round again. long: how far apart the same thing is from itself. behind: how far
+// back it goes before it's sent round to the front, which has to be out of sight, or you'd see it vanish. sweep.cjs and pops.cjs check
 export const round = (x, far, long, behind) => ((((x - far + behind) % long) + long) % long) - behind;
-export function belt(long, behind) { const list = []; return { list, add(object, x) { list.push({ object, x }); return object; }, move(far) { for (const q of list) q.object.position.x = round(q.x, far, long, behind); } }; }
+export function belt(long, behind) { const list = []; return { list, add(object, x) { list.push({ object, x }); return object; }, move(far) { for (const q of list) q.object.position.x = round(q.x, far, long, q.back ?? behind); } }; }
+// The same solid thing over and over, drawn in one go. parts: [[geometry or a few, material], ...]. spots: { x, y, z, turn, size, long, back }
+export function row(parts, spots, { long, back, shadow = true } = {}) {
+  const g = new THREE.Group(), all = parts.map(([geo, mat]) => { const m = new THREE.InstancedMesh(Array.isArray(geo) ? mergeGeometries(geo) : geo, mat, spots.length); m.castShadow = m.receiveShadow = shadow; m.frustumCulled = false; g.add(m); return m; });
+  const at = new THREE.Matrix4(), place = new THREE.Vector3(), turn = new THREE.Quaternion(), size = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  g.userData.move = (far) => { spots.forEach((q, i) => { at.compose(place.set(round(q.x, far, q.long ?? long, q.back ?? back), q.y ?? 0, q.z), turn.setFromAxisAngle(up, q.turn ?? 0), q.size ? size.set(...q.size) : size.set(1, 1, 1)); for (const m of all) m.setMatrixAt(i, at); }); for (const m of all) m.instanceMatrix.needsUpdate = true; }; g.userData.move(0); return g;
+}
 
 // ---- many flat pictures from one atlas, each its own size and tint, drawn in one go
 export function cards(map, { tone = false, fog = true, alphaTest = 0.4, unlit = true, blend = false } = {}) {
@@ -26,7 +34,8 @@ export function cards(map, { tone = false, fog = true, alphaTest = 0.4, unlit = 
   if (!blend) mat.alphaToCoverage = true;
   return { mat, make(list, long, behind) { // list: { x, y, z, w, h, frame: [u, v, w, h], tint, flip }
     const mesh = new THREE.InstancedMesh(g.clone(), mat, list.length), F = new Float32Array(list.length * 4), m = new THREE.Matrix4(), c = new THREE.Color(), order = [...list].sort((a, b) => a.z - b.z); order.forEach((q, i) => { const [u, v, w, h] = q.frame; F.set(q.flip ? [u + w, v, -w, h] : [u, v, w, h], i * 4); mesh.setColorAt(i, c.set(q.tint ?? '#ffffff')); }); mesh.geometry.setAttribute('frame', new THREE.InstancedBufferAttribute(F, 4)); mesh.frustumCulled = false;
-    mesh.userData.move = (far) => { order.forEach((q, i) => { m.makeScale(q.w, q.h, 1).setPosition(round(q.x, far * (q.pace ?? 1), long, behind), q.y ?? 0, q.z); mesh.setMatrixAt(i, m); }); mesh.instanceMatrix.needsUpdate = true; }; mesh.userData.move(0); return mesh; } };
+    mesh.userData.list = order; const size = new THREE.Vector3(); // eye: turn to face it, or from along the street a card is only a sliver
+    mesh.userData.move = (far, eye) => { order.forEach((q, i) => { const x = round(q.x, far, long, q.back ?? behind); if (eye) m.makeRotationY(Math.atan2(eye.x - x, eye.z - q.z)); else m.identity(); m.scale(size.set(q.w, q.h, 1)).setPosition(x, q.y ?? 0, q.z); mesh.setMatrixAt(i, m); }); mesh.instanceMatrix.needsUpdate = true; }; mesh.userData.move(0); return mesh; } };
 }
 export const TREE = (i) => [i / 4, 0, 1 / 4, 1]; // the four trees in trees-*.webp; each picture is 8.4 m wide and 8.6 m tall
 export const treeSize = (s) => ({ w: 8.4 * s, h: 8.6 * s });

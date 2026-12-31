@@ -16,7 +16,8 @@ export async function blueHour(base) {
   // ---- towers: [which, how far along, how far off, storeys tall, mirrored]
   const far = [['major', 0, -460, 33], ['crown', 96, -520, 22, 1], ['point', 176, -470, 27], ['pair', 286, -500, 29], ['ridge', 420, -480, 24, 1], ['blank', 492, -450, 17], ['major', 580, -520, 34, 1], ['point', 676, -460, 25, 1], ['crown', 770, -500, 23], ['ridge', 868, -510, 25]], near = [['slab', 36, -290, 20], ['long', 214, -262, 13], ['slab', 396, -300, 21, 1]];
   const map = image(`${night}towers.webp`), tower = ([name, x, z, floors, flip]) => { const t = towers[name], [u, v, w, h] = t.at, tall = floors * 2.95; return { x, z, y: -2, h: tall, w: tall * t.aspect, frame: [u, 1 - v - h, w, h], flip }; };
-  const back = cards(map, { fog: false }).make(far.map((t) => ({ ...tower(t), tint: '#a9b8d8' })), 960, 380), front = cards(map, { fog: false }).make(near.map((t) => ({ ...tower(t), tint: '#d3d8e8' })), 560, 230); scene.add(back, front);
+  const twice = (list, long) => [...list, ...list.map((q) => ({ ...q, x: q.x + long }))]; // once round is as wide as most windows see, so there are two of each
+  const back = cards(map, { fog: false }).make(twice(far.map((t) => ({ ...tower(t), tint: '#a9b8d8' })), 960), 1920, 380), front = cards(map, { fog: false }).make(twice(near.map((t) => ({ ...tower(t), tint: '#d3d8e8' })), 560), 1120, 230); scene.add(back, front);
 
   // haze between them and the trees
   const haze = painted(4, 128, (x) => { const g = x.createLinearGradient(0, 128, 0, 0); g.addColorStop(0, 'rgba(40,66,116,.8)'); g.addColorStop(0.4, 'rgba(38,68,122,.32)'); g.addColorStop(1, 'rgba(36,66,120,0)'); x.fillStyle = g; x.fillRect(0, 0, 4, 128); }), mist = new THREE.Mesh(new THREE.PlaneGeometry(900, 62), new THREE.MeshBasicMaterial({ map: haze, transparent: true, depthWrite: false, fog: false, toneMapped: false })); mist.position.set(0, 27, -240); scene.add(mist);
@@ -68,15 +69,17 @@ export async function blueHour(base) {
     else { const { from, to, y } = take.rail, L = to - from; if (name === 'fifty') { for (const [w, h, d, up, to, mat] of ledge(L, y)) solid(new THREE.BoxGeometry(w, h, d).translate(L / 2, up, to), mat ? bar : concrete); } else { solid(new THREE.CylinderGeometry(0.028, 0.028, L, 12).rotateZ(Math.PI / 2).translate(L / 2, y - 0.028, 0), bar); for (const x of [0.35, L / 2, L - 0.35]) { solid(new THREE.CylinderGeometry(0.022, 0.022, y, 10).translate(x, y / 2, 0), bar); solid(new THREE.BoxGeometry(0.16, 0.012, 0.4).translate(x, 0.006, 0), bar); } } }
     return g; };
 
-  const view = { x: 0, y: 1.12, z: 7.6 }; let rise = 0;
+  const view = { x: 0, y: 1.12, z: 7.6, dots: 130 }; let rise = 0;
   return {
     scene, camera, page: null, exposure: 1.02, props, tee: '#f3f1ea',
     size(w, h) { // he keeps to the left, low down; on a tall screen he has the top of it to himself. Shifting the lens keeps the towers upright
       const wide = w / h, f = (deg) => Math.tan(THREE.MathUtils.degToRad(deg / 2)); let up; view.follow = wide > 1.15 ? 0.2 : 0.42; if (wide > 1.15) { camera.fov = 30; view.z = 7.6; view.x = f(30) * wide * view.z * 0.5; up = 0.17; } else { camera.fov = 44; view.z = 8.6; view.x = 0.3; up = -0.25; } camera.setViewOffset(w, h, 0, -h * up, w, h);
+      // how far back along the street each thing is still in the picture, wherever the mouse is. It goes round to the front just after that, never before
+      const spread = Math.tan(Math.atan(f(camera.fov) * wide) + 0.05) * 1.02, behind = (z, half) => (view.z - z) * spread + 0.7 - view.x + half + 1; for (const m of [back, front, hedge, trees]) for (const q of m.userData.list) q.back = behind(q.z, q.w / 2); for (const q of poles.list) q.back = behind(-3.95, 0.3); for (const q of yard.list) q.back = behind(q.object.position.z, 10.5); this.back = Math.max(16, behind(0.7, 3.2)); view.dots = behind(-138, 2);
     },
     frame({ dt, far: d, time, rider, x, y }) {
       road.offset.x = d / 6; wet.offset.x = d / 6; paint.offset.x = d / 9; slabs.offset.x = d / 1.5; kerbMap.offset.x = d / 3; rail.offset.x = d / 2; lawn.offset.x = d / 9.2; strip.material.map.offset.x = d / 9000; skyMap.offset.x = 0;
-      for (const m of [back, front, hedge, trees]) m.userData.move(d); poles.move(d); yard.move(d); lights.forEach(([a, b, z], i) => { pos[i * 3] = round(a, d, 340, 130); pos[i * 3 + 1] = b; pos[i * 3 + 2] = z; }); dots.geometry.attributes.position.needsUpdate = true;
+      for (const m of [back, front, hedge, trees]) m.userData.move(d); poles.move(d); yard.move(d); lights.forEach(([a, b, z], i) => { pos[i * 3] = round(a, d, 340, view.dots); pos[i * 3 + 1] = b; pos[i * 3 + 2] = z; }); dots.geometry.attributes.position.needsUpdate = true;
       const near = Math.round((d + 2.5) / LAMPS); spots.forEach((l, i) => { const at = near + i - 1; l.position.set(at * LAMPS - d, 8.55, -0.9); l.target.position.set(at * LAMPS - d, 0, 0.5); });
       { const t = (time * 0.0085 + 0.42) % 1, b = time % 1.3; plane.position.set(330 - t * 620, 232 - t * 26, -800); white.material.opacity = b < 0.07 || (b > 0.16 && b < 0.22) ? 1 : 0.28; red.material.opacity = b > 0.65 && b < 0.8 ? 1 : 0; }
       shade.userData.under(rider.height); rise += (rider.height * view.follow - rise) * (1 - Math.exp(-dt * 5));

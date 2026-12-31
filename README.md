@@ -1,22 +1,22 @@
 # North York Studio
 
-The homepage is a skater who never stops. He rolls down the left of the screen through an endless North York, doing the same trick over and over as cones, rails and ramps keep coming, like a platform game. Point at a project on the right and he changes trick, on that project's own board, and a line under its name says what it is. Click it and it opens.
+The homepage is a skater who never stops. He rolls down the left of the screen through an endless North York, doing the same trick over and over as cones, rails and ramps keep coming, like a platform game. Point at a project on the right and he changes trick. Click it and it opens.
 
-He isn't animated by hand. Every push, flip and grind was performed in [North York Skate](https://skate.parallai.com) by its physics, written down sixty times a second, and is played back here. So a first visit downloads under 2 MB, with no physics engine in it. The film it replaces was 135 MB.
+He isn't animated by hand. Every push, flip and grind was performed in [North York Skate](https://skate.parallai.com) by its physics, written down sixty times a second, and is played back here. So a first visit downloads under 2 MB, with no physics engine in it. His board is one of Skate's own designs, picked at random when you arrive and kept until you close the tab, whatever he does and whichever version you get. `?board=koi` asks for one. The film it replaces was 135 MB.
 
 ## Two versions that take turns
 
 | | |
 |---|---|
 | `#blue-hour` | The drone film from down on the street, with a plaza's lit sign beside it. The projects are the tenants |
-| `#fisheye` | A filmer's lens on a white page, with the list wrapped round it |
+| `#fisheye` | A filmer's lens on a white page, with the list wrapped round it. The moon turns everything the other way round, and it stays that way next time. Point at the top of the lens to read what the trick's called |
 
 Your first visit is a coin toss, and every visit after that gets the other one, so a reload always swaps them. A few lines in `home.html` decide, before anything's drawn, and only that version is downloaded. Adding the name to the address (`/#fisheye`) asks for one.
 
 ## Where things are
 
-- `site/content.js`: every project: its one word, its one line, its link and its trick. Both versions read this one list, and the build writes it into the HTML too, for search engines and anyone without JavaScript
-- `site/engine/`: the skater and his course (`rider.js`), the parallax, the sound, the deck drawings, and pieces of scenery
+- `site/content.js`: every project: its one word, its link and its trick. Both versions read this one list, and the build writes it into the HTML too, for search engines and anyone without JavaScript
+- `site/engine/`: the skater and his course (`rider.js`), the parallax, the sound, Skate's boards (`skate-decks.js`, a copy of the game's own file), and pieces of scenery
 - `site/versions/`: each version's world (`world.js`), page (`index.js`) and look (`style.css`)
 - `public/skate/`: the baked skater and takes, and pictures cut from the drone film
 - `archive/drone/`: the previous homepage, whole, with how to bring it back
@@ -25,6 +25,8 @@ Your first visit is a coin toss, and every visit after that gets the other one, 
 ## How the loop works
 
 He does the trick, pushes once to get the speed back, and does it again, for as long as the page is open. Every take starts and ends in the same stance, so any one can follow any other, and he only changes trick where the two poses match. At the start of each trick `rider.js` works out how far away the next three are and stands a ramp, a rail or a cone at each, so it reaches him exactly when he needs it.
+
+Nothing in the street vanishes while you can see it. Each lamp, tree and tower is only sent round to the front once it's out of the picture, or in Fisheye, where the lens sees to the end of the street, once it has turned into the haze, which is the colour of the sky right behind it.
 
 On a touch screen there's nothing to hover with, so he goes through the projects by himself, twice round each. A tap opens one.
 

@@ -20,12 +20,10 @@
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.2",
     "@fontsource-variable/national-park": "^6.0.2",
-    "@fontsource-variable/radio-canada-big": "^6.0.2",
     "@fontsource/alfa-slab-one": "^6.0.2",
     "@fontsource/anton": "^6.0.2",
     "@fontsource/besley": "^6.0.1",
     "@fontsource/grenze-gotisch": "^6.0.2",
-    "@fontsource/league-gothic": "^6.0.2",
     "@fontsource/michroma": "^6.0.2",
     "@fontsource/overpass": "^6.0.2",
     "@fontsource/racing-sans-one": "^6.0.0",

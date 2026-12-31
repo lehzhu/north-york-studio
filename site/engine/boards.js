@@ -1,11 +1,18 @@
-// The drawings, ready to go under the board
+// The board he's on. The designs are Skate's own, and each visitor is given one of them: picked at random when they arrive, the same
+// whatever trick he's doing and whichever version of the page they get, until they close the tab.
 import * as THREE from 'three';
-import '@fontsource-variable/archivo/wdth.css';
-import '@fontsource/grenze-gotisch/latin-700.css'; // the lettering printed on them
-import { deckOf, drawDeck, PLY } from './decks.js';
-const made = new Map();
-export const lettering = () => Promise.all([document.fonts.load('900 40px "Archivo Variable"'), document.fonts.load('700 40px "Grenze Gotisch"')]).catch(() => {});
-export function board(id) {
-  id = deckOf(id); if (made.has(id)) return made.get(id); const c = document.createElement('canvas'); c.width = 384; c.height = 1536; const x = c.getContext('2d'); x.translate(384, 0); x.scale(-1, 1); drawDeck(x, id, 0.75); // he's mirrored, so the drawing is too, and comes out the right way round
-  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const b = { id, map, ply: PLY[id] }; made.set(id, b); return b;
+import { DECKS, drawDeck } from './skate-decks.js';
+
+const picture = (w, h, draw) => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w; c.height = h; x.translate(w, 0); x.scale(-1, 1); draw(x); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }; // he's mirrored, so the drawing is too, and comes out the right way round
+const mine = () => {
+  const all = Object.keys(DECKS), asked = new URLSearchParams(location.search).get('board'); if (all.includes(asked)) return asked; // ?board=koi, to see a particular one
+  let id = null; try { id = sessionStorage.getItem('nys-board'); } catch { /* then it's a new one every time */ }
+  if (!all.includes(id)) { id = all[Math.floor(Math.random() * all.length)]; try { sessionStorage.setItem('nys-board', id); } catch { /* as above */ } } return id;
+};
+export function board(id = mine()) {
+  const { ply, wheel, grip } = DECKS[id];
+  return { id, ply, wheel, under: picture(512, 2048, (x) => drawDeck(x, id)), top: picture(256, 1024, (x) => { // black grit, with a cut across it showing the deck's colours if it has one
+    x.fillStyle = '#161616'; x.fillRect(0, 0, 256, 1024); if (grip) for (const [c, y, t] of [[grip[0], 0.3, 0.018], [grip[1], 0.332, 0.007]]) { x.fillStyle = c; x.beginPath(); x.moveTo(0, (y + 0.03) * 1024); x.lineTo(256, (y - 0.03) * 1024); x.lineTo(256, (y - 0.03 + t) * 1024); x.lineTo(0, (y + 0.03 + t) * 1024); x.fill(); }
+    for (let i = 0; i < 26000; i++) { const l = 14 + Math.random() * 46; x.fillStyle = `rgba(${l},${l},${l},${grip ? 0.72 : 1})`; x.fillRect(Math.random() * 256, Math.random() * 1024, 1.3, 1.3); }
+  }) };
 }

@@ -1,5 +1,5 @@
 @layer base {
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #10213f; } html[data-look="fisheye"], html[data-look="fisheye"] body { background: #fff; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #10213f; } html[data-look="fisheye"], html[data-look="fisheye"] body { background: #fff; } html[data-look="fisheye"][data-dark], html[data-look="fisheye"][data-dark] body { background: #000; }
   body { -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
   #site { position: relative; height: 100%; overflow: clip; container: site / size; } /* clip, not hidden: bringing something into view mustn't be able to shove the page about */
   #world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transition: opacity .5s; }

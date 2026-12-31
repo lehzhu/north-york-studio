@@ -13,12 +13,12 @@ export class Stage {
     this.world = world; world.scene.add(this.rider.group); this.gl.toneMapping = world.tone ?? THREE.ACESFilmicToneMapping; this.gl.toneMappingExposure = world.exposure ?? 1; this.seen = -60; this.size();
     // build one of each thing he rides now, so the first ramp doesn't cost a stutter when it turns up
     const T = this.rider.takes; world.pool = {}; for (const [what, take] of [['cone', T.kickflip], ['ramp', T.indy], ['fifty', T.fifty], ['boardslide', T.boardslide]]) { const o = world.props(what, take); world.scene.add(o); world.pool[what] = [o]; } this.gl.compile(world.scene, world.camera); for (const [o] of Object.values(world.pool)) o.removeFromParent();
-    this.rider.settle(world.scene, world.props, world.pool);
+    this.rider.settle(world.scene, world.props, world.pool, world.back);
   }
   size() {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight; if (!w || !h || !this.world) return;
     this.gl.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(3.4e6 / (w * h))) * this.sharp); this.gl.setSize(w, h, false); // never more than about 3.4 million dots
-    const c = this.world.camera; c.aspect = w / h; this.world.size?.(w, h); c.updateProjectionMatrix();
+    const c = this.world.camera; c.aspect = w / h; this.world.size?.(w, h); c.updateProjectionMatrix(); if (this.rider.place?.scene === this.world.scene) this.rider.place.back = this.world.back ?? 16;
   }
   // If frames keep coming late, draw fewer dots. If that doesn't help, it's the browser holding every page back (they do, on battery):
   // go back to sharp and leave it there.

@@ -1,32 +1,33 @@
-/* Fisheye. White page, black glass, one red dot. The lettering is National Park, cut with the same sort of router as the names on lenses. */
+/* Fisheye. White page, black glass, one red dot; or, in the dark, all of that the other way round. The lettering is National Park, cut
+   with the same sort of router as the names on lenses. */
 .fisheye {
+  --paper: #fff; --ink: #101112; --glass: #0c0d0e; --grip: #17191b; --cut: #2e3134; --lip: #2b2d30; --print: #f4f4f1; --hot: #d01710;
   --u: min(1cqh, .674cqw); /* a hundredth of the lens; it gives way when the window's narrow */
-  color: #101112; font: 500 clamp(13px, 2.2cqh, 21px)/1.3 "National Park Variable", "Avenir Next", "Segoe UI", sans-serif;
+  color: var(--ink); font: 500 16px/1.3 "National Park Variable", "Avenir Next", "Segoe UI", sans-serif;
   .lens { position: absolute; left: calc(26.8cqw - 54 * var(--u)); top: calc(50cqh - 54 * var(--u)); width: calc(108 * var(--u)); height: calc(108 * var(--u)); overflow: visible; pointer-events: none; }
-  .bezel { fill: none; stroke: #0c0d0e; stroke-width: 4.9; } .lip { fill: none; stroke: #2b2d30; stroke-width: .28; } .grip { fill: none; stroke: #17191b; stroke-width: 4.6; } .knurl { fill: none; stroke: #2e3134; stroke-width: 3.6; stroke-dasharray: .62 .72; }
-  .dot { fill: #e3221b; stroke: #0c0d0e; stroke-width: .5; } .ring { transition: transform .4s cubic-bezier(.3,1.25,.5,1); }
-  .cut { fill: #f4f4f1; font-size: 2.3px; font-weight: 600; letter-spacing: .3px; text-anchor: middle; }
+  .bezel { fill: none; stroke: var(--glass); stroke-width: 5.4; } .lip { fill: none; stroke: var(--lip); stroke-width: .28; } .grip { fill: none; stroke: var(--grip); stroke-width: 4.6; } .knurl { fill: none; stroke: var(--cut); stroke-width: 3.6; stroke-dasharray: .62 .72; }
+  .dot { fill: #e3221b; stroke: var(--glass); stroke-width: .5; } .ring { transition: transform .4s cubic-bezier(.3,1.25,.5,1); }
+  /* the name of the trick, only while you're pointing at the top of the lens */
+  .crown { fill: none; pointer-events: fill; } .cut { fill: var(--print); font-size: 2.3px; font-weight: 600; letter-spacing: .3px; text-anchor: middle; opacity: 0; transition: opacity .2s; } .crown:hover + .cut { opacity: 1; }
 
-  /* every line, word or description, starts where the glass lets it */
-  .side { position: absolute; left: 26.8cqw; right: 3cqw; top: 0; bottom: 0; } .bulge { float: left; width: calc(59 * var(--u)); height: 100cqh; shape-outside: circle(calc(58.4 * var(--u)) at 0 50cqh); }
-  h1 { margin: 0; padding-top: 3.4cqh; font-size: 1.1em; font-weight: 800; height: 10.4cqh; box-sizing: border-box; } .switches { right: -10px; top: calc(3.4cqh - 12px); } .caption { display: none; }
-  .list > div { height: 7.5cqh; } .word { font-size: 4.5cqh; line-height: 4.7cqh; letter-spacing: -.01em; padding: .7cqh 0; } .word::after { content: "\a"; white-space: pre; } .say { line-height: 2.7cqh; font-size: max(min(2.05cqh, 1.62cqw), 13px); visibility: hidden; }
-  .on .say { visibility: visible; } .riding .word { font-weight: 800; } .on .word { color: #d01710; }
-  a:focus-visible { outline: 3px solid #e3221b; outline-offset: 2px; border-radius: 3px; } .wait { position: absolute; left: 26.8cqw; top: 50cqh; transform: translate(-50%, -50%); margin: 0; }
+  /* every name starts where the glass lets it */
+  .side { position: absolute; left: 26.8cqw; right: 3cqw; top: 0; bottom: 0; pointer-events: none; } .item, .switch { pointer-events: auto; } .bulge { float: left; width: calc(59 * var(--u)); height: 100cqh; shape-outside: circle(calc(58.4 * var(--u)) at 0 50cqh); }
+  .switches { right: -10px; top: calc(3.4cqh - 12px); } .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .list { padding-top: 9cqh; > div { height: 8.2cqh; } } .item { display: inline-block; line-height: 8.2cqh; padding-right: 2cqw; } .word { font-size: 5.1cqh; letter-spacing: -.01em; }
+  .riding .word { font-weight: 800; } .on .word { color: var(--hot); }
+  a:focus-visible { outline: 3px solid #e3221b; outline-offset: -4px; border-radius: 6px; } .wait { position: absolute; left: 26.8cqw; top: 50cqh; transform: translate(-50%, -50%); margin: 0; }
 }
-/* What a project is goes under its name. Where there's no room under each (a phone, a very short window) it goes under all of them */
-@container site (max-aspect-ratio: 1.15) or (max-height: 470px) { .fisheye { .caption { display: block; } .item .say { display: none; } } }
+[data-dark] .fisheye { --paper: #000; --ink: #efeeed; --glass: #f3f2f1; --grip: #e8e6e4; --cut: #d1cecb; --lip: #d4d2cf; --print: #0b0b0e; --hot: #ff4a3b; }
 /* too short to wrap a list round the glass, so it stands beside it */
 @container site (min-aspect-ratio: 1.15) and (max-height: 470px) {
-  .fisheye { .bulge { display: none; } .side { left: calc(26.8cqw + 58 * var(--u)); } h1 { font-size: 16px; } .switches { top: 0; }
-    .list { position: absolute; inset: 14cqh 0 15cqh; display: grid; grid: repeat(6, 1fr) / 1.15fr 1fr; grid-auto-flow: column; > div { height: auto; display: flex; align-items: center; } } .word { font-size: min(7.6cqh, 3.4cqw); line-height: 1.1; &::after { content: none; } } .caption { position: absolute; left: 0; right: 0; bottom: 5cqh; margin: 0; } }
+  .fisheye { .bulge { display: none; } .side { left: calc(26.8cqw + 58 * var(--u)); } .switches { top: 0; }
+    .list { position: absolute; inset: 44px 0 5cqh; padding: 0; display: grid; grid: repeat(5, 1fr) / 1.15fr 1fr; grid-auto-flow: column; > div { height: auto; display: flex; } } .item { flex: 1; display: flex; align-items: center; line-height: 1; } .word { font-size: min(9cqh, 3.6cqw); } }
 }
 @container site (max-aspect-ratio: 1.15) {
-  .fisheye { font-size: clamp(16px, 2.3cqh, 20px); .lens { left: calc(50cqw - 26.1cqh); top: calc(23.5cqh - 26.1cqh); width: 52.2cqh; height: 52.2cqh; } .cut { font-size: 3px; }
-    .side { left: 20px; right: 20px; top: 50cqh; } .bulge { display: none; } h1 { padding-top: 12px; font-size: 17px; height: auto; } .switches { top: 0; }
-    .list { position: absolute; inset: 44px 0 74px; display: grid; grid: repeat(6, 1fr) / 1.15fr 1fr; grid-auto-flow: column; > div { height: auto; display: flex; } } .item { flex: 1; display: flex; align-items: center; } .word { font-size: min(4.4cqh, 7.4cqw); line-height: 1.1; padding: 0; &::after { content: none; } }
-    .caption { position: absolute; left: 0; right: 0; bottom: 22px; margin: 0; min-height: 2.6em; display: flex; align-items: flex-end; } }
+  .fisheye { .lens { left: calc(50cqw - 26.1cqh); top: calc(23.5cqh - 26.1cqh); width: 52.2cqh; height: 52.2cqh; } .cut { font-size: 3px; }
+    .side { left: 20px; right: 20px; top: 50cqh; } .bulge { display: none; } .switches { top: 0; }
+    .list { position: absolute; inset: 44px 0 22px; padding: 0; display: grid; grid: repeat(5, 1fr) / 1.15fr 1fr; grid-auto-flow: column; > div { height: auto; display: flex; } } .item { flex: 1; display: flex; align-items: center; line-height: 1; } .word { font-size: min(4.7cqh, 7.8cqw); } }
 }
 @media (prefers-reduced-motion: reduce) { .fisheye .ring { transition: none; } }
 
-#site[data-look="fisheye"] { background: #fff; }
+#site[data-look="fisheye"] { background: #fff; } [data-dark] #site[data-look="fisheye"] { background: #000; }

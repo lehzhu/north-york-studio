@@ -16,7 +16,7 @@ const plain = {
       <div class="plain">
         <h1>North York Studio</h1>
         <ul>${ITEMS.map((q) => `
-          <li><a href="${esc(q.href)}">${esc(q.word)}</a> ${esc(q.say)}</li>`).join("")}
+          <li><a href="${esc(q.href)}">${esc(q.word)}</a></li>`).join("")}
         </ul>
       </div>
     </noscript>`);
@@ -30,7 +30,7 @@ const preview = {
   transformIndexHtml(html) {
     return html
       .replace("<title>North York Studio</title>", `<title>North York Studio homepage</title>
-    <meta name="claude:search" content="A studio homepage with a skateboarder who never stops: he does the same trick over and over while cones, rails and ramps keep arriving like a platform game. Point at a project and he changes trick; click it and it opens. There are two versions and each visit gets the other one: a night street with a lit plaza sign listing the projects, and a round fisheye lens on white with the list wrapped round it. Reload to swap.">`)
+    <meta name="claude:search" content="A studio homepage with a skateboarder who never stops: he does the same trick over and over while cones, rails and ramps keep arriving like a platform game. Point at a project and he changes trick; click it and it opens. There are two versions and each visit gets the other one: a night street with a lit plaza sign listing the projects, and a round fisheye lens on white, or on black in dark mode, with the list wrapped round it. Reload to swap.">`)
       .replace(/\n\s*<link rel="canonical"[^>]*>|\n\s*<meta property="og:[^>]*>|\n\s*<meta name="twitter:[^>]*>/g, "");
   },
   closeBundle() {

@@ -17,7 +17,8 @@
       // Two homepages that take turns. Your first visit is a coin toss; after that, whichever you didn't get last time.
       // #blue-hour or #fisheye asks for one by name
       (() => { const two = ["blue-hour", "fisheye"], ask = location.hash.slice(1); let last = null; try { last = localStorage.getItem("nys-look"); } catch { /* private window */ }
-        const look = two.includes(ask) ? ask : two.includes(last) ? two[1 - two.indexOf(last)] : two[Math.random() < 0.5 ? 0 : 1]; try { localStorage.setItem("nys-look", look); } catch { /* then every visit's a coin toss */ } document.documentElement.dataset.look = look; if (look === "fisheye") document.querySelector('meta[name="theme-color"]').content = "#ffffff"; })();
+        const look = two.includes(ask) ? ask : two.includes(last) ? two[1 - two.indexOf(last)] : two[Math.random() < 0.5 ? 0 : 1]; try { localStorage.setItem("nys-look", look); } catch { /* then every visit's a coin toss */ } document.documentElement.dataset.look = look; if (look !== "fisheye") return;
+        let dark = null; try { dark = localStorage.getItem("nys-dark"); } catch { /* then it starts out white */ } if (dark) document.documentElement.dataset.dark = ""; document.querySelector('meta[name="theme-color"]').content = dark ? "#000000" : "#ffffff"; })();
     </script>
     <script type="module" src="./site/main.js"></script>
   </head>

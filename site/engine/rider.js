@@ -37,6 +37,7 @@ function plan(t) {
   t.from = t.ramp || t.rail ? 0 : 0.1; t.done = off.length ? down + (t.ramp ? 0.3 : 0.36) : 2.2; t.hold = off.length ? [up - (t.ramp ? 0.45 : 0.1), down + 0.1] : [9, 9]; t.settle = t.ramp || t.rail ? 3.2 : 1.1; t.stand = t.ramp || t.rail ? 0.45 : off.length ? 0.18 : 0.3; t.free = t.done - (t.ramp ? 0.05 : off.length ? 0.14 : 0.02);
   t.kind = t.ramp ? 'ramp' : t.rail ? 'rail' : t.air ? 'cone' : null; const front = (t.ramp ?? t.rail)?.from; t.mark = null; if (front) { let x = 0; t.mark = 0; while (x < front) { x += sample(t.v, t.mark * 20) * 0.001; t.mark += 0.001; } } else if (t.air) t.mark = (t.air[0][0] + t.air[0][1]) / 2;
 }
+const TOP = -0.024; // how high the top of the deck is at its edge, in the model
 const PART = { [PUSH]: { from: 0.15, done: 1.2 } }, FOOTDOWN = 0.24; // one stroke of the long take, and when his foot leaves the board for it
 
 // A take, being played. ease carries over the speed he already had; it evens out in a second or so
@@ -58,7 +59,6 @@ class Rider {
     this.parts = {}; this.root.traverse((o) => { this.parts[o.name] = o; if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
     this.tee = { value: new THREE.Color('#e9e7e1') };
     const body = this.root.getObjectByProperty('isSkinnedMesh', true); this.body = body; body.material.onBeforeCompile = (s) => this.#dressed(s);
-    this.art = this.root.getObjectByName('art').material; this.art.color.set('#ffffff'); this.ply = this.root.getObjectByName('ply').material;
     this.wheels = [0, 1, 2, 3].map((i) => this.root.getObjectByName(`wheel${i}`));
     this.live = []; this.v = 0; this.spin = 0; this.doing = FIRST; this.wait = null; this.count = 0; this.rep = 0; this.course = []; this.place = null; this.on = { trick() {}, done() {} };
     this.#start(PUSH, 0);
@@ -68,15 +68,23 @@ class Rider {
     s.uniforms.tee = this.tee; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 tee;').replace('#include <map_fragment>', `#include <map_fragment>
       { float shirt = clamp((1.0 - sampledDiffuseColor.a) * 2.0, 0.0, 1.0); vec3 grey = vec3(${SHIRT.map((c) => new THREE.Color().setRGB(c, c, c, THREE.SRGBColorSpace).r.toFixed(4)).join(',')}); diffuseColor.rgb = mix(sampledDiffuseColor.rgb, clamp(sampledDiffuseColor.rgb / grey, 0.0, 1.6) * tee, shirt) * diffuse; diffuseColor.a = 1.0; }`);
   }
-  deck({ map, ply }) { this.art.map = map; this.art.needsUpdate = true; this.ply.color.set(ply); }
+  // under him: what's printed on it, the grip, the coloured layer in its edge, the wheels
+  ride({ id, under, top, ply, wheel }) {
+    this.board = id;
+    for (const [name, map] of [['art', under], ['grip', top]]) { const m = this.root.getObjectByName(name).material; m.color.set('#ffffff'); m.map = map; m.needsUpdate = true; }
+    const edge = this.root.getObjectByName('ply'), size = edge.scale.x, m = edge.material; m.color.set('#ffffff'); m.onBeforeCompile = (s) => { s.uniforms.ply = { value: new THREE.Color(ply) }; // seven plies, the middle one dyed
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 spot;').replace('#include <begin_vertex>', `#include <begin_vertex>\nspot = position * ${size.toFixed(5)};`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 spot; uniform vec3 ply;').replace('#include <map_fragment>', `float down = (${TOP} + 0.003 * cos(spot.x * 14.96) + max(0.0, abs(spot.z) - 0.27) * 0.38 - spot.y) / 0.015, layer = floor(clamp(down, 0.0, 0.999) * 7.0); diffuseColor.rgb = layer == 3.0 ? ply : mod(layer, 3.0) == 1.0 ? vec3(0.57, 0.32, 0.12) : vec3(0.7, 0.46, 0.21);`); }; m.needsUpdate = true;
+    const paint = new THREE.Color(wheel); for (const w of this.wheels) { const c = w.geometry.attributes.color; for (let i = 0; i < c.count; i++) if (c.getX(i) > 0.75) c.setXYZ(i, paint.r, paint.g, paint.b); c.needsUpdate = true; }
+  }
 
   get now() { return this.live.at(-1); }
   get height() { return this.parts.rider.position.y; } // of the wheels, off the ground
 
-  // Ask for a different trick, over and over from now on. begin() is called when he starts it. He only changes where the one runs
+  // Ask for a different trick, over and over from now on. He only changes where the one runs
   // into the other without a join you could see: standing on the board, either side of a push or at the end of a trick; or still
   // crouching, if the new one starts the same way. With patience he finishes this time round, push and all
-  loop(name, begin = () => {}, { patience = false } = {}) { if (!this.takes[name]) throw new Error(`no take called ${name}`); if (name === this.doing) { this.wait = null; begin(); } else this.wait = { name, begin, patience }; }
+  loop(name, { patience = false } = {}) { if (!this.takes[name]) throw new Error(`no take called ${name}`); this.wait = name === this.doing ? null : { name, patience }; }
 
   #start(name, fade = FADE, at = null) {
     const take = this.takes[name], l = play(name, take, this.v, fade, at); let action = this.actions[name].find((a) => !this.live.some((q) => q.action === a));
@@ -85,9 +93,9 @@ class Rider {
     if (at === null) this.rep++; this.count++; this.#lay(); this.on.trick(name, this.count);
   }
   #change() {
-    const { name, begin, patience } = this.wait, now = this.now, next = this.takes[name], same = next.kind === now.take.kind && next.kind !== 'rail' && next.kind !== null; let at = null;
+    const { name, patience } = this.wait, now = this.now, next = this.takes[name], same = next.kind === now.take.kind && next.kind !== 'rail' && next.kind !== null; let at = null;
     if (now.trick) { if (now.t > now.take.stand && now.t < now.take.free) { if (patience || !same || now.t > now.take.hold[0] - 0.08) return false; at = Math.max(next.from, (now.t * next.hold[0]) / now.take.hold[0]); } else if (patience && now.t < now.take.done + 9) return false; } else if (now.t > (patience ? 0 : FOOTDOWN) && now.t < now.done - 0.02) return false;
-    this.wait = null; if (this.takes[this.doing].kind !== next.kind || next.kind === 'rail') for (const o of this.course) if (o.x > 0) o.going = true; this.doing = name; this.count = 0; begin(); this.#start(name, at === null ? 0.28 : 0.16, at); return true;
+    this.wait = null; if (this.takes[this.doing].kind !== next.kind || next.kind === 'rail') for (const o of this.course) if (o.x > 0) o.going = true; this.doing = name; this.count = 0; this.#start(name, at === null ? 0.28 : 0.16, at); return true;
   }
 
   // dt: seconds. Returns how far the world went by
@@ -104,7 +112,8 @@ class Rider {
 
   // ---- the course
   // A world brings its own things to ride: make(name, take) gives one, standing with its front at x = 0 (a cone: its middle)
-  settle(scene, make, pool) { this.place = { scene, make, pool }; }
+  // back: how far behind him they're still in sight
+  settle(scene, make, pool, back = 16) { const kinds = {}; this.place = { scene, pool, back, make: (what, take) => (kinds[what] ??= make(what, take)).clone() }; }
   #lay() {
     const { place, doing } = this, take = this.takes[doing]; if (!place || take.mark === null) return;
     this.#reach().forEach((x, k) => {
@@ -126,8 +135,8 @@ class Rider {
     for (const o of [...this.course]) {
       const fix = o.off * Math.min(1, dt * 5); o.off -= fix; o.x += fix - step; o.object.position.x = o.x;
       if (o.going) o.up -= dt * 6; else if (o.up < 1) o.up = Math.min(1, o.up + dt * 3.4); const u = o.up - 1; o.object.scale.y = Math.max(0.001, o.going ? o.up : 1 + 2.7 * u ** 3 + 1.7 * u ** 2); // springs up out of the ground, a little too far and back
-      o.object.userData.fade?.(clamp(o.up, 0, 1));
-      if (o.x < -16 || o.up <= 0) { o.object.removeFromParent(); o.spare.push(o.object); this.course.splice(this.course.indexOf(o), 1); }
+      const { back } = this.place; if (back > 60 && o.x < 40 - back) o.object.scale.y *= clamp((o.x + back) / 40, 0.01, 1); // a dot by now, and smaller every step
+      if (o.x < -back || o.up <= 0) { o.object.removeFromParent(); o.spare.push(o.object); this.course.splice(this.course.indexOf(o), 1); }
     }
   }
 }
