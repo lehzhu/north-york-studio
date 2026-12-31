@@ -25,6 +25,6 @@ export default {
       for (const b of all) b.textContent = '\u2007'; const t0 = performance.now(); let i = 0; const step = (t) => { if (mine !== job) return; for (const upto = Math.ceil(((t - t0) / 200) * all.length); i < upto && i < all.length;) set(i++); if (i < all.length) requestAnimationFrame(step); }; requestAnimationFrame(step);
     }
     spell(app.pointed?.say, true);
-    return { lean(x, y) { pylon.style.transform = `translate3d(${(-x * 14).toFixed(2)}px, ${(-y * 6).toFixed(2)}px, 0)`; } }; // it's part of the street, so it leans away from the cursor too
+    return { lean(x, y) { pylon.style.transform = `translate3d(${(-x * 8).toFixed(2)}px, ${(-y * 3).toFixed(2)}px, 0)`; } }; // it's part of the street, so it leans away from the cursor too: only a little, or it'd slip out from under it
   },
 };
