@@ -1,0 +1,46 @@
+// Pieces of North York that more than one direction is built from: surfaces painted on the spot, sprites, and belts that bring
+// things round again once they've gone past.
+import * as THREE from 'three';
+
+export const dice = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+export const pick = (r, list) => list[Math.floor(r() * list.length)];
+
+export function painted(w, h, draw, { repeat = null, colour = true, sharp = 8 } = {}) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); if (colour) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = sharp; if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); } return t;
+}
+export const image = (src, { repeat = false } = {}) => { const t = new THREE.TextureLoader().load(src); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (repeat) t.wrapS = THREE.MirroredRepeatWrapping; return t; };
+
+export function speckle(x, w, h, amount, seed = 1) { const r = dice(seed), d = x.getImageData(0, 0, w, h), p = d.data; for (let i = 0; i < p.length; i += 4) { const v = (r() - 0.5) * amount; p[i] += v; p[i + 1] += v; p[i + 2] += v; } x.putImageData(d, 0, 0); }
+// something soft and round, everywhere at once, joining up at the edges
+export function blotches(x, w, h, n, colours, r0, r1, seed) { const r = dice(seed); for (let i = 0; i < n; i++) { const a = r() * w, b = r() * h, q = r0 + r() * (r1 - r0), c = pick(r, colours); for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { if (a + dx + q < 0 || a + dx - q > w || b + dy + q < 0 || b + dy - q > h) continue; const g = x.createRadialGradient(a + dx, b + dy, 0, a + dx, b + dy, q); g.addColorStop(0, c); g.addColorStop(1, c.replace(/[\d.]+\)$/, '0)')); x.fillStyle = g; x.fillRect(a + dx - q, b + dy - q, q * 2, q * 2); } } }
+export function cracks(x, w, h, n, colour, seed) { const r = dice(seed); x.strokeStyle = colour; for (let i = 0; i < n; i++) { let a = r() * w, b = r() * h, t = r() * 6.28; x.lineWidth = 0.7 + r() * 1.6; x.beginPath(); x.moveTo(a, b); for (let k = 0; k < 14 + r() * 20; k++) { t += (r() - 0.5) * 1.1; a += Math.cos(t) * 14; b += Math.sin(t) * 14; x.lineTo(a, b); } x.stroke(); } }
+
+// ---- a belt: things standing along the road, coming round again
+export const round = (x, far, long, behind) => ((((x - far + behind) % long) + long) % long) - behind;
+export function belt(long, behind) { const list = []; return { list, add(object, x) { list.push({ object, x }); return object; }, move(far) { for (const q of list) q.object.position.x = round(q.x, far, long, behind); } }; }
+
+// ---- many flat pictures from one atlas, each its own size and tint, drawn in one go
+export function cards(map, { tone = false, fog = true, alphaTest = 0.4, unlit = true, blend = false } = {}) {
+  const g = new THREE.PlaneGeometry(1, 1); g.translate(0, 0.5, 0); const M = unlit ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial, mat = new M({ map, alphaTest: blend ? 0 : alphaTest, transparent: blend, depthWrite: !blend, toneMapped: tone, fog, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 frame;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = frame.xy + uv * frame.zw;'); };
+  if (!blend) mat.alphaToCoverage = true;
+  return { mat, make(list, long, behind) { // list: { x, y, z, w, h, frame: [u, v, w, h], tint, flip }
+    const mesh = new THREE.InstancedMesh(g.clone(), mat, list.length), F = new Float32Array(list.length * 4), m = new THREE.Matrix4(), c = new THREE.Color(), order = [...list].sort((a, b) => a.z - b.z); order.forEach((q, i) => { const [u, v, w, h] = q.frame; F.set(q.flip ? [u + w, v, -w, h] : [u, v, w, h], i * 4); mesh.setColorAt(i, c.set(q.tint ?? '#ffffff')); }); mesh.geometry.setAttribute('frame', new THREE.InstancedBufferAttribute(F, 4)); mesh.frustumCulled = false;
+    mesh.userData.move = (far) => { order.forEach((q, i) => { m.makeScale(q.w, q.h, 1).setPosition(round(q.x, far * (q.pace ?? 1), long, behind), q.y ?? 0, q.z); mesh.setMatrixAt(i, m); }); mesh.instanceMatrix.needsUpdate = true; }; mesh.userData.move(0); return mesh; } };
+}
+export const TREE = (i) => [i / 4, 0, 1 / 4, 1]; // the four trees in trees-*.webp; each picture is 8.4 m wide and 8.6 m tall
+export const treeSize = (s) => ({ w: 8.4 * s, h: 8.6 * s });
+
+export const glowMap = () => painted(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.12, 'rgba(255,255,255,.55)'); g.addColorStop(0.35, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+export function glow(map, colour, size, strength = 1) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: colour, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: strength, toneMapped: false, fog: false })); s.scale.setScalar(size); return s; }
+
+// the dark right under the board that lamps and suns miss
+export function contact(strength = 0.6) {
+  const map = painted(128, 64, (x) => { x.scale(1, 0.5); const g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, `rgba(0,0,0,${strength})`); g.addColorStop(0.55, `rgba(0,0,0,${strength * 0.42})`); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }), m = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.6), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.006; m.renderOrder = 2;
+  m.userData.under = (h, floor = 0) => { m.position.y = floor + 0.006; m.material.opacity = Math.max(0, 1 - (h - floor) / 0.75) ** 1.6; m.scale.setScalar(1 + (h - floor) * 0.7); }; return m;
+}
+// ---- things to skate, to the size the takes were recorded with. They stand at x = 0 and stretch forward; his line is z = 0
+export function wedge({ long, high }, wide, mat) {
+  const w = wide / 2, L = long, h = high, g = new THREE.BufferGeometry(), q = [[0, 0, w], [L, 0, w], [L, h, w], [0, 0, -w], [L, 0, -w], [L, h, -w]], tri = [[0, 1, 2], [3, 5, 4], [0, 2, 5], [0, 5, 3], [1, 4, 5], [1, 5, 2]], uv = [[0, 0], [L, 0], [L, h]];
+  g.setAttribute('position', new THREE.Float32BufferAttribute(tri.flatMap((t) => t.flatMap((i) => q[i])), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(tri.flatMap((t, k) => t.flatMap((i) => (k < 2 ? uv[i % 3] : [q[i][0] + q[i][1], q[i][2]]))), 2)); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; return m;
+}

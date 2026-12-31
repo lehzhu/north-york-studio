@@ -9,8 +9,11 @@ const HOME_HOSTS = new Set([
   "www.northyorkstudio.com"
 ]);
 
-const VIDEO_PATH = "/media/video1.mp4";
-const VIDEO_KEY = "video1.mp4";
+// Kept in R2 because they're too big, or not ours, to keep in the repo: the homepage's music, and the archived drone film.
+const MEDIA = new Map([
+  ["/media/music.m4a", { key: "music.m4a", type: "audio/mp4" }],
+  ["/media/video1.mp4", { key: "video1.mp4", type: "video/mp4" }]
+]);
 
 function assetRequest(request, url, path) {
   const assetUrl = new URL(url);
@@ -27,7 +30,7 @@ function contentRange(range, size) {
   return { start, end, length: end - start + 1 };
 }
 
-async function serveVideo(request, env) {
+async function serveMedia(request, env, { key, type }) {
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
   }
@@ -38,19 +41,19 @@ async function serveVideo(request, env) {
   });
 
   if (request.method === "HEAD") {
-    const head = await env.nys_media.head(VIDEO_KEY);
+    const head = await env.nys_media.head(key);
     if (!head) return new Response(null, { status: 404 });
     head.writeHttpMetadata(headers);
     headers.set("etag", head.httpEtag);
     headers.set("content-length", String(head.size));
-    if (!headers.has("content-type")) headers.set("content-type", "video/mp4");
+    if (!headers.has("content-type")) headers.set("content-type", type);
     return new Response(null, { headers });
   }
 
   const wantsRange = request.headers.has("range");
   let object;
   try {
-    object = await env.nys_media.get(VIDEO_KEY, {
+    object = await env.nys_media.get(key, {
       onlyIf: request.headers,
       range: wantsRange ? request.headers : undefined
     });
@@ -63,7 +66,7 @@ async function serveVideo(request, env) {
 
   object.writeHttpMetadata(headers);
   headers.set("etag", object.httpEtag);
-  if (!headers.has("content-type")) headers.set("content-type", "video/mp4");
+  if (!headers.has("content-type")) headers.set("content-type", type);
   headers.set("cache-control", "public, max-age=86400");
 
   // A failed precondition returns metadata without a body.
@@ -94,8 +97,9 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
-    if (pathname === VIDEO_PATH) {
-      return serveVideo(request, env);
+    const media = MEDIA.get(pathname);
+    if (media) {
+      return serveMedia(request, env, media);
     }
 
     if (pathname === "/" || pathname === "/index.html") {

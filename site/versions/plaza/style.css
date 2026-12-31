@@ -1,0 +1,53 @@
+/* Plaza. The sign is lit from inside, so its colours are the tenants'. Everything round it is dusk. */
+.plaza {
+  color: #fff; font: 900 clamp(13px, 1.9cqh, 17px)/1.3 Overpass, "Highway Gothic", "Helvetica Neue", sans-serif;
+  button { all: unset; box-sizing: border-box; cursor: pointer; } a { color: inherit; }
+  .switches { position: absolute; left: 3cqw; top: 3.6cqh; display: flex; gap: 1.4em; text-shadow: 0 1px 6px rgb(40 20 30 / .8); button:hover { text-decoration: underline; text-underline-offset: .25em; } }
+
+  .pylon { position: absolute; right: 4cqw; top: 2cqh; bottom: 0; width: 50cqw; display: flex; flex-direction: column; align-items: center; filter: drop-shadow(0 1cqh 3cqh rgb(40 18 26 / .5)); }
+  .post { position: absolute; top: 5cqh; bottom: 0; width: 2.1cqw; background: linear-gradient(90deg, #2b2f33, #7c868e 34%, #59626a 62%, #22262a); } .post:nth-of-type(1) { left: 9%; } .post:nth-of-type(2) { right: 9%; }
+  .top { position: relative; margin: 0; height: 10.6cqh; padding: 0 3.4cqw; display: flex; align-items: center; gap: .3em; background: linear-gradient(#ffe07a, #ffc93c); border: .55cqh solid #35302d; border-radius: 6cqh 6cqh 1.4cqh 1.4cqh; box-shadow: inset 0 0 3cqh #fff8; font-weight: 400; white-space: nowrap; line-height: 1;
+    .ny { font: 900 5.1cqh/1 "Archivo Variable", "Arial Black", sans-serif; font-stretch: 122%; letter-spacing: -.02em; color: #1a4e52; } .st { font: 400 6.8cqh/1 Yellowtail, cursive; color: #d3291f; transform: rotate(-4deg) translateY(.05em); } }
+
+  .cabinet { position: relative; width: 100%; padding: .7cqh; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: 10.4cqh 8.9cqh 8.2cqh 8.2cqh 7cqh 7cqh 5cqh; gap: .5cqh; background: linear-gradient(90deg, #403a37, #8b827b 8%, #6a625d 50%, #8b827b 92%, #403a37); border-radius: .6cqh; }
+  .panel { position: relative; display: grid; place-items: center; overflow: hidden; text-align: center; container-type: size; isolation: isolate; transition: filter .2s; filter: brightness(.9) saturate(.95);
+    /* tubes behind acrylic: brighter along the middle */
+    &::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 42%, rgb(255 255 255 / .2), transparent 60%), linear-gradient(rgb(0 0 0 / .1), transparent 14% 84%, rgb(0 0 0 / .16)); pointer-events: none; }
+    &:hover { filter: brightness(1.08); } &[aria-pressed="true"] { filter: brightness(1.14) saturate(1.1); animation: strike .5s steps(1); box-shadow: 0 0 0 .45cqh #fff, 0 0 4cqh .6cqh rgb(255 236 190 / .75); z-index: 2; overflow: visible; } }
+  &.chosen .panel:not([aria-pressed="true"], :hover) { filter: brightness(.84) saturate(.92); }
+  .lettering { position: relative; white-space: nowrap; line-height: 1; z-index: 1; }
+
+  .skate { grid-column: span 12; background: #2f6f73 repeating-linear-gradient(1deg, rgb(255 255 255 / .05) 0 1px, transparent 1px 7px); font: 900 min(56cqh, 7.6cqw)/1 "Archivo Variable", "Arial Black", sans-serif; .lettering { font-size: min(62cqh, 7.35cqw); font-stretch: 125%; letter-spacing: -.03em; text-transform: uppercase; } span span:first-child { color: #f6ecd4; } span span:last-child { color: #f3aa3f; } }
+  .curling { grid-column: span 7; background: #f4fafc; color: #17365a; .lettering { font: 800 min(44cqh, 11cqw)/1 Besley, serif; margin-left: 24cqw; } &::before { content: ""; position: absolute; left: -4cqw; top: 50%; width: 31cqw; aspect-ratio: 1; transform: translateY(-50%); border-radius: 50%; background: radial-gradient(#f4fafc 11%, #d2232a 12% 27%, #f4fafc 28% 47%, #1f5fa8 48% 69%, transparent 70%); } }
+  .baseball { grid-column: span 5; background: #14402a; color: #f7ecd2; .lettering { font: 400 min(33cqh, 11.6cqw)/1.02 "Alfa Slab One", serif; } .lettering span { display: block; } }
+  .mgk { grid-column: span 4; background: linear-gradient(#bfe9f5, #eafaff); color: #12305c; .lettering { font: 700 min(92cqh, 40cqw)/.8 "Grenze Gotisch", serif; transform: translateY(-.04em); } &::before { content: ""; position: absolute; right: 7cqw; bottom: 0; width: 15cqw; height: 62cqh; border-radius: 8cqw 8cqw 2cqw 2cqw; background: radial-gradient(circle at 34% 26%, #fff 6%, transparent 7%), radial-gradient(circle at 66% 26%, #fff 6%, transparent 7%), conic-gradient(from 150deg at 50% 32%, #ff9b2f 60deg, transparent 0) 50% 0/100% 62% no-repeat, radial-gradient(ellipse 34% 36% at 50% 70%, #fff 98%, transparent), #12203c; } }
+  .desertwar { grid-column: span 8; background: #f2c14b; color: #17211f; .lettering { font: 900 min(62cqh, 13.4cqw)/1 Overpass, sans-serif; letter-spacing: -.02em; transform: translate(-7cqw, .06em); } &::before, &::after { width: 8.5cqw; aspect-ratio: 1; } &::before { content: ""; position: absolute; right: 12cqw; top: 50%; transform: translateY(-60%); background: linear-gradient(to top right, transparent 47%, #fff 48% 52%, transparent 53%), linear-gradient(to bottom right, transparent 47%, #fff 48% 52%, transparent 53%), #c4161c; border: .55cqw solid #fff; outline: .9cqw solid #c4161c; box-shadow: -10.5cqw 3cqw 0 -.4cqw #2160ad; } &::after { inset: 0; width: auto; aspect-ratio: auto; } }
+  .path { grid-column: span 6; background: #c51d14; color: #ffe04a; .lettering { font: 400 min(66cqh, 17cqw)/1 "Lilita One", sans-serif; text-shadow: .05em .05em 0 #5c0d07; } border-bottom: 1.2cqh solid #16794a; }
+  .ranger { grid-column: span 6; background: #1b2fae; color: #fff; .lettering { font: 400 min(42cqh, 11.5cqw)/1 Michroma, sans-serif; text-shadow: 0 0 .5em #06103f, 0 0 .2em #06103f; } }
+  .gym { grid-column: span 5; background: #fff; color: #cf2c12; .lettering { font: 400 min(66cqh, 13.8cqw)/1 Anton, Impact, sans-serif; text-transform: uppercase; letter-spacing: .01em; } }
+  .wiz { grid-column: span 3; background: #dfe9f3; color: #d6211b; .lettering { font: 400 min(82cqh, 40cqw)/1 "Racing Sans One", sans-serif; text-shadow: 0 0 .22em #fff, 0 0 .1em #fff, 0 0 .4em #fff; } }
+  .orion { grid-column: span 4; background: #0a0d22; color: #fff; .lettering { font: 400 min(38cqh, 14cqw)/1 Michroma, sans-serif; letter-spacing: .3em; margin-right: -.3em; text-shadow: 0 0 .5em #05060f, 0 0 .25em #05060f; } }
+  .hinge { grid-column: span 5; background: #fbf6ec; color: #2a2130; .lettering { font: 400 min(48cqh, 12.4cqw)/1 "Young Serif", serif; } &::before { content: "★★★★★"; position: absolute; left: 0; right: 0; bottom: 5cqh; font: 400 17cqh/1 "DejaVu Sans", "Segoe UI Symbol", sans-serif; letter-spacing: .3em; color: #e2a51a; } .lettering { transform: translateY(-.14em); } }
+  .terry { grid-column: span 3; background: #0000aa; color: #ffff55; .lettering { font: 700 min(50cqh, 20cqw)/1 Silkscreen, monospace; } border-bottom: .8cqh solid #ff5555; }
+  .goblins { grid-column: span 4; background: #cdd6ff; color: #33248c; .lettering { font: 800 min(56cqh, 13.4cqw)/1 "Baloo 2", sans-serif; transform: translateY(.06em); } &::before { content: "∫"; position: absolute; left: 3cqw; top: 50%; transform: translateY(-54%); font: 400 118cqh/1 "DejaVu Serif", Georgia, serif; color: #79c24d; } .lettering { margin-left: 9cqw; } }
+  :is(.orion, .ranger, .wiz, .curling)::after { z-index: 0; } :is(.orion, .ranger, .wiz) { background-image: var(--board); background-size: cover; background-position: 50% 50%; } .wiz { background-size: 128% auto; }
+  /* upstairs: a dentist, usually */
+  .upstairs { grid-column: 1 / -1; display: grid; grid-template-columns: 1.25fr .8fr .9fr 1.5fr .95fr; gap: .4cqh; background: #23201f; padding: .4cqh; .panel { background: #efe9dc; color: #2b2724; .lettering { font: 900 min(52cqh, 2.1cqh)/1 Overpass, sans-serif; font-size: 52cqh; transform: translateY(.08em); } } .contact { background: #fff; color: #cf2c12; } }
+
+  /* the letter board */
+  .reader { position: relative; margin-top: .9cqh; width: 92%; padding: .6cqh 1cqw; background: linear-gradient(#fffdf3, #f3eedd); border: .6cqh solid #4d4743; border-radius: .5cqh; box-shadow: inset 0 0 3cqh rgb(255 236 190 / .9), 0 0 3cqh rgb(255 240 200 / .25); color: #17150f; }
+  .letters { div { display: flex; justify-content: center; height: 4.35cqh; border-bottom: .2cqh solid rgb(90 80 60 / .3); overflow: hidden; } b { font: 400 4.5cqh/4.5cqh "League Gothic", "Oswald", Impact, sans-serif; letter-spacing: .055em; min-width: .2em; } .red { color: #cb1c14; } }
+  .read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+  .neon { position: absolute; left: 0; right: 0; top: calc(100% + 1.3cqh); display: flex; justify-content: center; gap: .8cqw; a { padding: .42em 1.05em .34em; font-size: clamp(14px, 2.2cqh, 20px); line-height: 1.1; text-decoration: none; color: #ff5a48; background: #170b0c; border: .17em solid #3aa0ff; border-radius: 9em; text-shadow: 0 0 .5em #ff3a28; box-shadow: 0 0 1.1em rgb(58 160 255 / .65), inset 0 0 .6em rgb(58 160 255 / .5); } a:hover { background: #ff5a48; color: #170b0c; text-shadow: none; } }
+  :focus-visible { outline: .4cqh solid #fff; outline-offset: .3cqh; z-index: 3; } .wait { position: absolute; left: 3cqw; bottom: 3cqh; margin: 0; }
+}
+@keyframes strike { 0%, 22%, 44% { filter: brightness(.45); } 10%, 34%, 60% { filter: brightness(1.3); } }
+@container site (max-aspect-ratio: 1.15) {
+  .plaza { .switches { left: 18px; top: 13px; font-size: 15px; }
+    .pylon { left: 12px; right: 12px; width: auto; top: 38cqh; } .post { width: 14px; } .top { height: 46px; padding: 0 22px; border-width: 3px; border-radius: 24px 24px 6px 6px; .ny { font-size: 21px; } .st { font-size: 29px; } }
+    .cabinet { padding: 4px; gap: 3px; grid-template-rows: repeat(6, minmax(0, 1fr)) auto; flex: 0 1 34cqh; min-height: 0; } .upstairs { grid-template-columns: 1fr .7fr .8fr 1.5fr .85fr; gap: 3px; .panel { height: 32px; } .panel .lettering { font-size: 11.5px; } }
+    .reader { width: 100%; margin-top: 6px; border-width: 4px; } .letters { div { height: 25px; } b { font-size: 25px; line-height: 26px; letter-spacing: .02em; } } .neon { top: calc(100% + 10px); gap: 8px; a { font-size: 15px; } } }
+}
+@media (prefers-reduced-motion: reduce) { .plaza .panel { animation: none !important; } }
+
+#site[data-look="plaza"] { background: linear-gradient(#5d666c, #8b6f74 40%, #6d666b 60%); }

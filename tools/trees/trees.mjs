@@ -1,0 +1,4 @@
+// node tools/trees/trees.mjs   Photographs Skate's trees from the side, in soft light and in sun: public/skate/trees-*.webp
+import sharp from 'sharp'; import { game } from '../takes/game.mjs';
+const g = await game(); await g.run('../trees/trees.js', () => window.__trees); const shots = await g.page.evaluate(() => window.__trees); await g.close();
+for (const light of ['soft', 'sun']) { const row = sharp({ create: { width: 2560, height: 655, channels: 4, background: { r: 40, g: 60, b: 30, alpha: 0 } } }).composite([0, 1, 2, 3].map((i) => ({ input: Buffer.from(shots[light + i].split(',')[1], 'base64'), left: i * 640, top: 0 }))).png(); await sharp(await row.toBuffer()).resize(2048, 524).webp({ quality: 72, alphaQuality: 70, effort: 6 }).toFile(new URL(`../../public/skate/trees-${light}.webp`, import.meta.url).pathname); console.log(`trees-${light}.webp`); }

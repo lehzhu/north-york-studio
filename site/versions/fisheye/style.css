@@ -1,0 +1,24 @@
+/* Fisheye. White page, black glass, one red dot. The lettering is National Park, cut with the same sort of router as the names on lenses. */
+.fisheye {
+  --u: min(1cqh, .674cqw); /* a hundredth of the lens; it gives way when the window's narrow */
+  color: #101112; font: 500 clamp(13px, 2.72cqh, 27px)/1.26 "National Park Variable", "Avenir Next", "Segoe UI", sans-serif;
+  button { all: unset; box-sizing: border-box; cursor: pointer; }
+  .lens { position: absolute; left: calc(26.8cqw - 54 * var(--u)); top: calc(50cqh - 54 * var(--u)); width: calc(108 * var(--u)); height: calc(108 * var(--u)); overflow: visible; pointer-events: none; }
+  .bezel { fill: none; stroke: #0c0d0e; stroke-width: 4.9; } .lip { fill: none; stroke: #2b2d30; stroke-width: .28; } .grip { fill: none; stroke: #17191b; stroke-width: 4.6; } .knurl { fill: none; stroke: #2e3134; stroke-width: 3.6; stroke-dasharray: .62 .72; }
+  .dot { fill: #e3221b; stroke: #0c0d0e; stroke-width: .5; } .ring { transition: transform .55s cubic-bezier(.3,1.25,.5,1); }
+  .cut { fill: #f4f4f1; font-size: 2.3px; font-weight: 600; letter-spacing: .3px; text-anchor: middle; }
+
+  .side { position: absolute; left: 26.8cqw; right: 3cqw; top: 0; bottom: 0; } .bulge { float: left; width: calc(58 * var(--u)); height: 100cqh; shape-outside: circle(calc(57.5 * var(--u)) at 0 50cqh); }
+  h1 { margin: 0; padding-top: 4cqh; font-size: 1em; line-height: inherit; font-weight: 800; } .switches { position: absolute; right: 0; top: 4cqh; display: flex; gap: 1.2em; font-size: .78em; button:hover { text-decoration: underline; } }
+  ul { list-style: none; margin: 0; padding: 1.7cqh 0 0; } .list button { padding: 0 .1em; margin-left: -.1em; } .list button:hover { color: #d01710; }
+  button[aria-pressed="true"] { font-weight: 800; font-size: 1.62em; line-height: 1.12; letter-spacing: -.015em; }
+  .open { padding: .25em 0 .8em; font-size: .8em; line-height: 1.38; p { margin: 0; padding-right: 2cqw; text-wrap: pretty; } .go { padding-top: .5em; } .go a { margin-right: 1.2em; } a { color: inherit; font-weight: 800; text-decoration: underline #e3221b .16em; text-underline-offset: .22em; } a:hover { color: #d01710; } }
+  :focus-visible { outline: 3px solid #e3221b; outline-offset: 2px; border-radius: 3px; } .wait { position: absolute; left: 26.8cqw; top: 50cqh; transform: translate(-50%, -50%); margin: 0; }
+}
+@container site (max-aspect-ratio: 1.15) {
+  .fisheye { font-size: 21px; .lens { left: calc(50cqw - 26.1cqh); top: calc(23.5cqh - 26.1cqh); width: 52.2cqh; height: 52.2cqh; }
+    .side { left: 0; right: 0; top: 49.5cqh; padding: 0 20px 30px; overflow-y: auto; overscroll-behavior: contain; -webkit-mask: linear-gradient(transparent, #000 16px); mask: linear-gradient(transparent, #000 16px); } .bulge { display: none; } h1 { padding-top: 16px; } .switches { right: 20px; top: 16px; font-size: 16px; } .list button { padding: 7px 0; margin: 0; display: block; scroll-margin-top: 18px; } .open { font-size: 17px; } .cut { font-size: 3px; } }
+}
+@media (prefers-reduced-motion: reduce) { .fisheye .ring { transition: none; } }
+
+#site[data-look="fisheye"] { background: #fff; }

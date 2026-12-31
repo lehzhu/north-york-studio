@@ -9,10 +9,32 @@
     "build": "vite build",
     "preview": "vite preview",
     "cf:dev": "wrangler dev",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "build:preview": "vite build --mode preview"
   },
   "devDependencies": {
     "vite": "^8.4.6",
     "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.2",
+    "@fontsource-variable/national-park": "^6.0.2",
+    "@fontsource-variable/radio-canada-big": "^6.0.2",
+    "@fontsource/alfa-slab-one": "^6.0.2",
+    "@fontsource/anton": "^6.0.2",
+    "@fontsource/baloo-2": "^6.0.2",
+    "@fontsource/besley": "^6.0.1",
+    "@fontsource/caprasimo": "^6.0.0",
+    "@fontsource/grenze-gotisch": "^6.0.2",
+    "@fontsource/league-gothic": "^6.0.2",
+    "@fontsource/lilita-one": "^6.0.0",
+    "@fontsource/michroma": "^6.0.2",
+    "@fontsource/overpass": "^6.0.2",
+    "@fontsource/racing-sans-one": "^6.0.0",
+    "@fontsource/saira-stencil-one": "^6.0.1",
+    "@fontsource/silkscreen": "^6.0.0",
+    "@fontsource/yellowtail": "^6.0.0",
+    "@fontsource/young-serif": "^6.0.2",
+    "three": "^0.170.0"
   }
 }
