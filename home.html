@@ -11,11 +11,17 @@
     <meta property="og:type" content="website">
     <meta property="og:title" content="North York Studio">
     <meta property="og:url" content="https://northyorkstudio.com/">
-    <meta property="og:image" content="https://northyorkstudio.com/poster.jpg">
+    <meta property="og:image" content="https://northyorkstudio.com/share.jpg">
     <meta name="twitter:card" content="summary_large_image">
+    <script>
+      // Two homepages that take turns. Your first visit is a coin toss; after that, whichever you didn't get last time.
+      // #blue-hour or #fisheye asks for one by name
+      (() => { const two = ["blue-hour", "fisheye"], ask = location.hash.slice(1); let last = null; try { last = localStorage.getItem("nys-look"); } catch { /* private window */ }
+        const look = two.includes(ask) ? ask : two.includes(last) ? two[1 - two.indexOf(last)] : two[Math.random() < 0.5 ? 0 : 1]; try { localStorage.setItem("nys-look", look); } catch { /* then every visit's a coin toss */ } document.documentElement.dataset.look = look; if (look === "fisheye") document.querySelector('meta[name="theme-color"]').content = "#ffffff"; })();
+    </script>
     <script type="module" src="./site/main.js"></script>
   </head>
   <body>
-    <main id="site"><canvas id="world" aria-hidden="true"></canvas></main>
+    <main id="site" class="changing"><canvas id="world" aria-hidden="true"></canvas></main>
   </body>
 </html>

@@ -40,7 +40,7 @@ function plan(t) {
 const PART = { [PUSH]: { from: 0.15, done: 1.2 } }, FOOTDOWN = 0.24; // one stroke of the long take, and when his foot leaves the board for it
 
 // A take, being played. ease carries over the speed he already had; it evens out in a second or so
-const play = (name, take, v, fade = FADE, at = null) => { const { from, done } = PART[name] ?? take; return { name, take, t: at ?? from, from, done, w: fade ? 0 : 1, fade, ease: v ? clamp(v / sample(take.v, (at ?? from) * 20), 0.5, 1.8) : 1, show: 0, trick: name !== PUSH, landed: false }; };
+const play = (name, take, v, fade = FADE, at = null) => { const { from, done } = PART[name] ?? take; return { name, take, t: at ?? from, from, done, w: fade ? 0 : 1, fade, ease: v ? clamp(v / sample(take.v, (at ?? from) * 20), 0.5, 1.8) : 1, show: 0, trick: name !== PUSH }; };
 // Moves what's playing on by dt and says how fast he's going. The newest fades in over whatever is still showing beneath it
 const roll = (live, dt) => {
   const now = live.at(-1); let left = 1, v = 0; now.w = now.fade ? Math.min(1, now.w + dt / now.fade) : 1;
@@ -59,8 +59,8 @@ class Rider {
     this.tee = { value: new THREE.Color('#e9e7e1') };
     const body = this.root.getObjectByProperty('isSkinnedMesh', true); this.body = body; body.material.onBeforeCompile = (s) => this.#dressed(s);
     this.art = this.root.getObjectByName('art').material; this.art.color.set('#ffffff'); this.ply = this.root.getObjectByName('ply').material;
-    this.wheels = [0, 1, 2, 3].map((i) => this.root.getObjectByName(`wheel${i}`)); this.plain = new Map(); this.root.traverse((o) => { if (o.isMesh) this.plain.set(o, o.material); });
-    this.live = []; this.v = 0; this.spin = 0; this.doing = FIRST; this.wait = null; this.count = 0; this.rep = 0; this.course = []; this.place = null; this.on = { trick() {}, land() {}, done() {}, sound() {} };
+    this.wheels = [0, 1, 2, 3].map((i) => this.root.getObjectByName(`wheel${i}`));
+    this.live = []; this.v = 0; this.spin = 0; this.doing = FIRST; this.wait = null; this.count = 0; this.rep = 0; this.course = []; this.place = null; this.on = { trick() {}, done() {} };
     this.#start(PUSH, 0);
   }
   // the scan's T-shirt is one flat grey, marked in the picture's alpha: any colour you like
@@ -68,9 +68,7 @@ class Rider {
     s.uniforms.tee = this.tee; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 tee;').replace('#include <map_fragment>', `#include <map_fragment>
       { float shirt = clamp((1.0 - sampledDiffuseColor.a) * 2.0, 0.0, 1.0); vec3 grey = vec3(${SHIRT.map((c) => new THREE.Color().setRGB(c, c, c, THREE.SRGBColorSpace).r.toFixed(4)).join(',')}); diffuseColor.rgb = mix(sampledDiffuseColor.rgb, clamp(sampledDiffuseColor.rgb / grey, 0.0, 1.6) * tee, shirt) * diffuse; diffuseColor.a = 1.0; }`);
   }
-  // materials for a whole look: a function of each mesh, or nothing for his own clothes
-  look(of = null) { for (const [mesh, own] of this.plain) mesh.material = (of && of(mesh, own)) || own; }
-  deck({ map, ply }) { this.art.map = map; this.art.needsUpdate = true; const m = this.root.getObjectByName('art').material; if (m !== this.art) { m.map = map; m.needsUpdate = true; } if (ply) this.ply.color.set(ply); }
+  deck({ map, ply }) { this.art.map = map; this.art.needsUpdate = true; this.ply.color.set(ply); }
 
   get now() { return this.live.at(-1); }
   get height() { return this.parts.rider.position.y; } // of the wheels, off the ground
@@ -94,12 +92,11 @@ class Rider {
 
   // dt: seconds. Returns how far the world went by
   update(dt) {
-    const now = this.now, was = now.t; this.v = roll(this.live, dt); const step = this.v * dt;
-    for (const l of this.live) { l.action.time = l.t; l.action.setEffectiveWeight(l.show); } for (const e of now.take.ev ?? []) if (e[0] > was && e[0] <= now.t) this.on.sound(e);
+    const now = this.now; this.v = roll(this.live, dt); const step = this.v * dt;
+    for (const l of this.live) { l.action.time = l.t; l.action.setEffectiveWeight(l.show); }
     if (now.w >= 1) for (const l of this.live.splice(0, this.live.length - 1)) l.action.stop();
     this.mixer.update(0); this.spin = (this.spin + step / 0.027) % (Math.PI * 2); for (const w of this.wheels) w.rotation.x = this.spin;
     this.#pass(step, dt);
-    const down = now.take.air?.at(-1)[1]; if (now.trick && down && !now.landed && now.t >= down) { now.landed = true; this.on.land(now.name, this.count); }
     const over = now.t >= now.done; if (over && now.trick) this.on.done(now.name, this.count);
     if (!(this.wait && this.#change()) && over) this.#start(now.trick ? PUSH : this.doing);
     return step;
@@ -107,7 +104,7 @@ class Rider {
 
   // ---- the course
   // A world brings its own things to ride: make(name, take) gives one, standing with its front at x = 0 (a cone: its middle)
-  settle(scene, make, pool) { for (const o of this.course) o.object.removeFromParent(); this.course = []; this.place = { scene, make, pool }; this.live.splice(0).forEach((l) => l.action.stop()); this.v = 0; this.#start(PUSH, 0); }
+  settle(scene, make, pool) { this.place = { scene, make, pool }; }
   #lay() {
     const { place, doing } = this, take = this.takes[doing]; if (!place || take.mark === null) return;
     this.#reach().forEach((x, k) => {

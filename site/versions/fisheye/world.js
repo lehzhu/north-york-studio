@@ -32,7 +32,7 @@ export async function fisheye(base) {
   { const g = new THREE.Group(), w = paint('#a8703f'); for (const z of [-0.17, 0, 0.17]) { const m = solid(new THREE.BoxGeometry(1.8, 0.045, 0.14), w, 0.45); m.position.z = z; g.add(m); } for (const x of [-0.7, 0.7]) { const m = solid(new THREE.BoxGeometry(0.07, 0.44, 0.46), dark, 0.22); m.position.x = x; g.add(m); } g.position.z = -2; scene.add(bits.add(g, 44)); }
   const shade = contact(0.5); scene.add(shade);
 
-  const slab = new THREE.MeshStandardMaterial({ map: stone, color: '#fff9ee', roughness: 0.85 }), bar = new THREE.MeshStandardMaterial({ color: '#d9362b', roughness: 0.4, metalness: 0.2 }), ply = new THREE.MeshStandardMaterial({ color: '#d9ac72', roughness: 0.7 });
+  const cast = image(`${base}concrete.webp`); cast.wrapS = cast.wrapT = THREE.RepeatWrapping; cast.repeat.set(0.9, 0.16); const slab = new THREE.MeshStandardMaterial({ map: cast, color: '#fffaf0', roughness: 0.85 }), bar = new THREE.MeshStandardMaterial({ color: '#d9362b', roughness: 0.4, metalness: 0.2 }), ply = new THREE.MeshStandardMaterial({ color: '#d9ac72', roughness: 0.7 });
   const props = (name, take) => { const g = new THREE.Group(), put = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; g.add(m); }; if (take.ramp) g.add(wedge(take.ramp, 1.2, ply)); else if (!take.rail) return cone(); else { const { from, to, y } = take.rail, L = to - from; if (name === 'fifty') { for (const [w, h, d, up, to, mat] of ledge(L, y)) put(new THREE.BoxGeometry(w, h, d).translate(L / 2, up, to), mat ? bar : slab); } else { put(new THREE.CylinderGeometry(0.028, 0.028, L, 14).rotateZ(Math.PI / 2).translate(L / 2, y - 0.028, 0), bar); for (const x of [0.35, L / 2, L - 0.35]) put(new THREE.CylinderGeometry(0.022, 0.022, y, 10).translate(x, y / 2, 0), bar); } } return g; };
 
   // ---- the lens
@@ -53,6 +53,5 @@ export async function fisheye(base) {
       sky.position.copy(eye);
     },
     draw(gl) { gl.getDrawingBufferSize(dots); const R = this.at.r * dots.y, s = Math.min(1700, Math.round(R * 2 * 1.35)); if (wide.width !== s) wide.setSize(s, s); lens.uniforms.radius.value = R; lens.uniforms.middle.value.set(this.at.x * dots.x, (1 - this.at.y) * dots.y); gl.setRenderTarget(wide); gl.render(scene, camera); gl.setRenderTarget(null); gl.setClearColor('#ffffff', 1); gl.render(plate, one); },
-    leave() { wide.dispose(); },
   };
 }

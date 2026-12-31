@@ -23,20 +23,20 @@ const plain = {
   }
 };
 
-// `vite build --mode preview` makes one self-contained page, to be looked at anywhere: only the homepage, with the bar for
-// switching between directions, relative paths, and the music beside it (preview-media/, which isn't in git).
+// `vite build --mode preview` makes one self-contained page, to be looked at anywhere: only the homepage, with relative paths, and
+// the music beside it (preview-media/, which isn't in git).
 const preview = {
   name: "nys-preview",
   transformIndexHtml(html) {
     return html
-      .replace("<title>North York Studio</title>", `<title>North York Studio directions</title>
-    <meta name="claude:search" content="Four working versions of a studio homepage to compare: a skateboarder rides an endless city, doing the same trick over and over while cones, rails and ramps keep arriving like a platform game. Point at a project and he changes trick; click it and it opens. Blue hour is a night street, Plaza a strip mall with a big sign, Deck wall a skate shop in flat print colours, Fisheye a round lens on white. A bar at the top, or keys 1 to 4, switches between them.">`)
+      .replace("<title>North York Studio</title>", `<title>North York Studio homepage</title>
+    <meta name="claude:search" content="A studio homepage with a skateboarder who never stops: he does the same trick over and over while cones, rails and ramps keep arriving like a platform game. Point at a project and he changes trick; click it and it opens. There are two versions and each visit gets the other one: a night street with a lit plaza sign listing the projects, and a round fisheye lens on white with the list wrapped round it. Reload to swap.">`)
       .replace(/\n\s*<link rel="canonical"[^>]*>|\n\s*<meta property="og:[^>]*>|\n\s*<meta name="twitter:[^>]*>/g, "");
   },
   closeBundle() {
     const out = resolve(import.meta.dirname, "dist-preview");
     if (existsSync(`${out}/home.html`)) renameSync(`${out}/home.html`, `${out}/index.html`);
-    for (const other of ["downloads", "install.sh", "poster.jpg"]) rmSync(`${out}/${other}`, { recursive: true, force: true }); // Terry's, and the archived page's
+    for (const other of ["downloads", "install.sh", "poster.jpg", "share.jpg"]) rmSync(`${out}/${other}`, { recursive: true, force: true }); // Terry's, the archived page's, and one for link previews
     if (existsSync("preview-media")) cpSync("preview-media", out, { recursive: true });
     const rider = readFileSync(`${out}/skate/rider.glb`); // not every host will serve a .glb, and every host serves .json
     writeFileSync(`${out}/skate/rider.json`, JSON.stringify({ size: rider.length, glb: rider.toString("base64") }));

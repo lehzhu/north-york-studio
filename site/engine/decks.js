@@ -1,5 +1,5 @@
 // A deck for every project. Each is drawn nose up in a space 512 wide and 2048 long, at any size. On a complete board the trucks
-// sit over y 360-580 and 1470-1690. inks: the colours it's printed in, for a world that wants to match.
+// sit over y 360-580 and 1470-1690.
 import { dice } from './kit.js';
 const TAU = Math.PI * 2;
 const fill = (x, c, f) => { x.fillStyle = c; x.beginPath(); f(x); x.fill(); };
@@ -96,12 +96,8 @@ const DRAW = {
     cut(250, 1370, 0.05, () => { box(x, '#fff', -168, -40, 336, 84, 14); box(x, '#101a30', -160, -32, 320, 68, 8); word(x, 'NORTH YORK', 0, 2, 46, '#fff', { most: 296 }); }); cut(262, 270, 0.12, () => { disc(x, '#fff', 0, 0, 108); disc(x, '#d8232a', 0, 0, 98); word(x, 'NYS', 0, 0, 84, '#fff', { most: 160 }); });
   },
 };
-export const DECKS = {
-  skate: { ply: '#eda33c', inks: ['#2f6f73', '#f1e6cc', '#eda33c', '#173c40', '#7fb3a9'] }, curling: { ply: '#d2232a', inks: ['#cfe6ee', '#ffffff', '#d2232a', '#16324f', '#1f5fa8'] }, baseball: { ply: '#d8232a', inks: ['#237a46', '#f7efdc', '#d8232a', '#10351f', '#b9713c'] }, mgk: { ply: '#e63470', inks: ['#8fd3e8', '#ffffff', '#e63470', '#101b33', '#1c5c8c'] }, desertwar: { ply: '#c4161c', inks: ['#f2c14b', '#fff1c9', '#c4161c', '#17211f', '#c08a3e'] },
-  ranger: { ply: '#3be08a', inks: ['#1f58dc', '#e3fff2', '#ff4b33', '#0d1220', '#16bdb4'] }, gym: { ply: '#ffcf6b', inks: ['#e8431d', '#ffcf6b', '#fff3d6', '#23120e', '#a52410'] }, wiz: { ply: '#ff3b30', inks: ['#9fb3c8', '#f7f8fa', '#ff3b30', '#1d2b45', '#25406e'] }, orion: { ply: '#ffb03a', inks: ['#131b46', '#d9dbe0', '#ffb03a', '#05060f', '#2b7de0'] }, hinge: { ply: '#ffcb45', inks: ['#3a2350', '#e9d8f7', '#ffcb45', '#1c0f29', '#ff7d9c'] }, maple: { ply: '#d8232a', inks: ['#dfb47c', '#ffffff', '#d8232a', '#2b1a0c', '#1f5fa8'] },
-};
-export const deckOf = (id) => (DECKS[id] ? id : 'maple');
-// k: how many times the size it's designed at. shape: cut to the outline of a deck, with its eight bolts, to hang on a wall
-export function drawDeck(x, id, k = 1, shape = false) {
-  x.save(); x.scale(k, k); if (shape) { x.beginPath(); x.roundRect(0, 0, 512, 2048, 256); x.clip(); } x.save(); DRAW[id](x, dice(7)); x.restore(); if (shape) for (const b of [420, 520, 1530, 1630]) for (const a of [214, 298]) { disc(x, 'rgba(0,0,0,.55)', a, b, 11); disc(x, 'rgba(255,255,255,.35)', a - 2, b - 3, 4); } x.restore();
-}
+// the colour of the wood round the edge
+export const PLY = { skate: '#eda33c', curling: '#d2232a', baseball: '#d8232a', mgk: '#e63470', desertwar: '#c4161c', ranger: '#3be08a', gym: '#ffcf6b', wiz: '#ff3b30', orion: '#ffb03a', hinge: '#ffcb45', maple: '#d8232a' };
+export const deckOf = (id) => (PLY[id] ? id : 'maple');
+// k: how many times the size it's designed at
+export function drawDeck(x, id, k = 1) { x.save(); x.scale(k, k); DRAW[id](x, dice(7)); x.restore(); }
