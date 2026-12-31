@@ -1,3 +1,5 @@
+import { ITEMS } from "../site/content.js";
+import { frames, opens } from "./frames.js";
 import { toronto } from "./weather.js";
 
 const CANONICAL_HOST = "northyorkstudio.com";
@@ -96,6 +98,9 @@ async function serveWeather() {
   }
 }
 
+// Each project's site is asked at most every five minutes whether it can open inside the homepage
+const ask = (url, init) => fetch(url, { ...init, cf: { cacheTtl: 300, cacheEverything: true } });
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -112,6 +117,17 @@ export default {
 
     if (isHome && pathname === "/weather.json") {
       return serveWeather();
+    }
+
+    if (isHome && pathname === "/frames.json") {
+      return Response.json(await frames(ask), { headers: { "cache-control": "public, max-age=300" } });
+    }
+
+    // /curl is the homepage with Curl open in it. If it can't open there, you go to its own site
+    const item = isHome && ITEMS.find((q) => pathname === `/${q.id}` || pathname === `/${q.id}/`);
+    if (item) {
+      if (pathname.endsWith("/")) return Response.redirect(`${url.origin}/${item.id}`, 301);
+      return (await opens(item, ask)) ? env.ASSETS.fetch(assetRequest(request, url, "/home")) : Response.redirect(item.href, 302);
     }
 
     const media = MEDIA.get(pathname);

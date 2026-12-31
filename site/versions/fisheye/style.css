@@ -15,6 +15,9 @@
   .switches { right: -10px; top: calc(3.4cqh - 12px); --card: var(--paper); --on: var(--ink); } .menu { left: auto; right: -52px; } .card { border: 2px solid var(--glass); box-shadow: none; } .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .list { padding-top: 9cqh; > div { height: 8.2cqh; } } .item { display: inline-block; line-height: 8.2cqh; padding-right: 2cqw; } .word { font-size: 5.1cqh; letter-spacing: -.01em; }
   .riding .word { font-weight: 800; } .on .word { color: var(--hot); }
+  /* one of them, open */
+  .bar { padding-left: 16px; color: var(--print); background: var(--glass); } .name { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 600; &::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #e3221b; } } .poster { position: absolute; inset: calc(-1 * var(--bar)) 0 0; padding-top: var(--bar); display: grid; place-items: center; color: var(--print); background: var(--glass); font-size: min(15cqw, 26cqh); letter-spacing: -.01em; }
+
   a:focus-visible { outline: 3px solid #e3221b; outline-offset: -4px; border-radius: 6px; } .wait { position: absolute; left: 26.8cqw; top: 50cqh; transform: translate(-50%, -50%); margin: 0; }
 }
 [data-dark] .fisheye { --paper: #000; --ink: #efeeed; --glass: #f3f2f1; --grip: #e8e6e4; --cut: #d1cecb; --lip: #d4d2cf; --print: #0b0b0e; --hot: #ff4a3b; }

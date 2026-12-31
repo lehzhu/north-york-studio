@@ -2,6 +2,7 @@ import { cpSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } f
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import { ITEMS } from "./site/content.js";
+import { frames, opens } from "./src/frames.js";
 import { toronto } from "./src/weather.js";
 
 // The homepage is built by script. Without it (a search engine, a link preview, a blocked bundle) you still get the whole list:
@@ -24,12 +25,21 @@ const plain = {
   }
 };
 
-// In local dev there's no Worker to ask about the weather, so the dev server answers
-const weather = {
-  name: "nys-weather",
+// In local dev there's no Worker, so the dev server answers for it
+const worker = {
+  name: "nys-worker",
   configureServer(server) {
     server.middlewares.use("/weather.json", (request, response) => {
       toronto().then((now) => [200, now], (error) => [503, { error: error.message }]).then(([code, body]) => { response.writeHead(code, { "content-type": "application/json" }); response.end(JSON.stringify(body)); });
+    });
+    server.middlewares.use("/frames.json", (request, response) => {
+      frames().then((ids) => { response.writeHead(200, { "content-type": "application/json" }); response.end(JSON.stringify(ids)); });
+    });
+    server.middlewares.use(async (request, response, next) => {
+      const item = ITEMS.find((q) => request.url.split("?")[0] === `/${q.id}`);
+      if (item && !(await opens(item))) { response.writeHead(302, { location: item.href }); return response.end(); }
+      if (item) request.url = "/home.html";
+      next();
     });
   }
 };
@@ -57,7 +67,7 @@ const preview = {
 
 export default defineConfig(({ mode }) => ({
   base: mode === "preview" ? "./" : "/",
-  plugins: mode === "preview" ? [plain, preview] : [plain, weather],
+  plugins: mode === "preview" ? [plain, preview] : [plain, worker],
   build: {
     target: "es2022",
     cssTarget: ["chrome111", "safari16.4", "firefox114"],

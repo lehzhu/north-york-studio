@@ -1,6 +1,6 @@
 // Everything the homepage links to, once. Both versions draw from this list, and the build writes it into the HTML.
 //   word: what's on the page.   href: where a click goes.   trick: a take in public/skate/takes.json, done over and over while it's
-//   the one you've pointed at
+//   the one you've pointed at.   apart: always gets a tab of its own, instead of opening here
 export const ITEMS = [
   { id: 'skate', word: 'Skate', href: 'https://skate.parallai.com', trick: 'tre' },
   { id: 'curl', word: 'Curl', href: 'https://curl.parallai.com', trick: 'boardslide' },
@@ -11,7 +11,7 @@ export const ITEMS = [
   { id: 'gym', word: 'Gym', href: 'https://gym.parallai.com', trick: 'heelflip' },
   { id: 'wiz', word: 'Wiz', href: 'https://wiz.parallai.com', trick: 'melon' },
   { id: 'reviews', word: 'Reviews', href: 'https://hinge.northyorkstudio.com', trick: 'shove360' },
-  { id: 'leon', word: 'Leon', href: 'https://lhzhu.com', trick: 'kickerflip' },
+  { id: 'leon', word: 'Leon', href: 'https://lhzhu.com', trick: 'kickerflip', apart: true }, // GitHub, LinkedIn and X won't open in a frame, and it's mostly links to those
 ];
 export const byId = Object.fromEntries(ITEMS.map((q) => [q.id, q]));
 

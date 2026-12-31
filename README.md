@@ -1,6 +1,6 @@
 # North York Studio
 
-The homepage is a skater who never stops. He rolls down the left of the screen through an endless North York, in whatever weather and light Toronto has that minute, doing the same trick over and over as cones, rails and ramps keep coming, like a platform game. Point at a project on the right and he changes trick. Click it and it opens.
+The homepage is a skater who never stops. He rolls down the left of the screen through an endless North York, in whatever weather and light Toronto has that minute, doing the same trick over and over as cones, rails and ramps keep coming, like a platform game. Point at a project on the right and he changes trick. Click it and it opens, over the street.
 
 He isn't animated by hand. Every push, flip and grind was performed in [North York Skate](https://skate.parallai.com) by its physics, written down sixty times a second, and is played back here. So a first visit downloads under 2 MB, with no physics engine in it. His board is one of Skate's own designs, picked at random when you arrive and kept until you close the tab, whatever he does and whichever version you get. `?board=koi` asks for one. The film it replaces was 135 MB.
 
@@ -21,6 +21,14 @@ The sign next to pause says what it's like out. Hover over it to leave it live, 
 
 Everything is lit by that, and nothing is painted on (`site/engine/light.js`). One table says what colour the sky, the clouds and the sun are at every height of the sun, and at five below the horizon it's the sky from the drone film. Street lamps come on as it gets dark, one at a time, and light the ground, the trees and him. Windows do too. Rain wets the road and the road shows the street in it (`ground.js`), snow settles on what's not been driven on, and the trees are in leaf when Toronto's are (`trees.js`).
 
+## Opening a project
+
+It opens right there: its own site in a frame, under a bar that closes it or gives it a tab of its own (`site/inside.js`). The street isn't drawn while it's open, so a game gets the whole machine. It has an address, like `/curl`, so Back closes it and you can link to it. Cmd- or Ctrl-click still opens a new tab.
+
+A site has to allow being framed. The Worker asks each one, at most every five minutes (`src/frames.js`, answered at `/frames.json`), and one that says no, or doesn't answer, opens in a new tab instead. To allow it, a site sends no `X-Frame-Options`, and has `frame-ancestors 'self' https://northyorkstudio.com` in its `Content-Security-Policy`. Leon always gets a tab of its own (`apart` in `site/content.js`), because it's mostly links to GitHub, LinkedIn and X, and those don't open in frames.
+
+What a game saves while it's in the frame is kept separate from what it saves on its own site. Browsers do that, and a page can't change it.
+
 ## Where things are
 
 - `site/content.js`: every project: its one word, its link and its trick. Both versions read this one list, and the build writes it into the HTML too, for search engines and anyone without JavaScript
@@ -28,7 +36,7 @@ Everything is lit by that, and nothing is painted on (`site/engine/light.js`). O
 - `site/versions/`: each version's world (`world.js`), page (`index.js`) and look (`style.css`)
 - `public/skate/`: the baked skater and takes, the concrete, and the trees
 - `archive/drone/`: the previous homepage, whole, with how to bring it back
-- `src/index.js`: the Worker. `northyorkstudio.com` → `home.html` and `/weather.json`, `terry.northyorkstudio.com` → `index.html`; HTTP and `www` redirect to `https://northyorkstudio.com`
+- `src/index.js`: the Worker. `northyorkstudio.com` (and `/curl` and the rest) → `home.html`, `/weather.json`, `/frames.json`; `terry.northyorkstudio.com` → `index.html`; HTTP and `www` redirect to `https://northyorkstudio.com`
 
 ## How the loop works
 

@@ -15,11 +15,13 @@ export default {
   id: 'blue-hour', world: blueHour,
   build(app, root) {
     const names = list(app, 'lettering', (what) => { if (what === 'pick') root.classList.add('chosen'); }), sign = el('div', { class: 'pylon' }, el('i', { class: 'post' }), el('i', { class: 'post' }), el('nav', { class: 'cabinet', 'aria-label': 'Projects' }, Object.values(names))); root.append(el('h1', { class: 'unseen' }, 'North York Studio'), sign, switches(app)); let was = ''; root.classList.toggle('light', 'day' in document.documentElement.dataset);
-    for (const id of ['ranger', 'wiz']) names[id].style.setProperty('--picture', `url(${panel(id)})`);
+    const pictured = (e, id) => { if (id === 'ranger' || id === 'wiz') e.style.setProperty('--picture', `url(${panel(id)})`); return e; }, copy = (q, as) => pictured(el('div', { class: `item ${q.id} riding ${as}` }, el('span', { class: 'lettering' }, q.word)), q.id); for (const id in names) pictured(names[id], id);
     // Before there's a picture to go by, or if there never is one: roughly where it'll be
     const fit = (his, w, h) => { const [x, y, wide, tall] = place(his, w, h); for (const [k, v] of [['--x', x], ['--y', y], ['--w', wide], ['--t', tall]]) sign.style.setProperty(k, `${v.toFixed(1)}px`); }, guess = () => { const w = root.clientWidth, h = root.clientHeight; if (w && h) fit(w / h > 1.35 ? { left: w * 0.52, top: 0 } : { left: 0, top: h * 0.41 }, w, h); }; guess(); new ResizeObserver(() => { if (!app.stage?.world) guess(); }).observe(root);
     return {
       fit,
+      // Open one, and its panel comes off the sign and fills the window. A small one stays in the bar
+      poster: (q) => copy(q, 'poster'), name: (q) => copy(q, 'name'), from(link, box) { const r = link.getBoundingClientRect(), at = (x, y, wide, tall) => ({ left: `${x}px`, top: `${y}px`, width: `${wide}px`, height: `${tall}px` }); return [at(r.left - box.left, r.top - box.top, r.width, r.height), at(0, 0, box.width, box.height)]; },
       lean(x, y) { sign.style.transform = `translate3d(${(-x * 6).toFixed(2)}px, ${(-y * 3).toFixed(2)}px, 0)`; }, // it's part of the street, so it leans away from the cursor too: only a little, or it'd slip out from under it
       light({ dark, bright }, { cover }) { const now = `${dark.toFixed(2)} ${cover.toFixed(2)} ${bright > 0.3 ? 1 : 0}`; if (now === was) return; was = now; root.style.setProperty('--lit', dark.toFixed(2)); root.style.setProperty('--cover', cover.toFixed(2)); root.classList.toggle('light', bright > 0.3); }, // its tubes come on with the street lamps
     };

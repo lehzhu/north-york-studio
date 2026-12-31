@@ -5,8 +5,12 @@
   #world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transition: opacity .5s; }
   #site.changing #world, #site.flat #world { opacity: 0; transition: none; }
   .page { position: absolute; inset: 0; }
-  .page.dressing > :not(.wait) { visibility: hidden; } /* until its lettering has arrived */
+  .page.dressing > :not(.wait, .inside) { visibility: hidden; } /* until its lettering has arrived */
   .item { color: inherit; text-decoration: none; -webkit-touch-callout: none; }
+
+  /* a project, open over the street: a bar, and its own site in the room under it */
+  .inside { --bar: 44px; position: absolute; inset: 0; z-index: 10; display: grid; grid-template-rows: var(--bar) minmax(0, 1fr); &.leaving .bar { transform: translateY(-100%); transition: transform .2s ease-in; } }
+  .bar { position: relative; z-index: 1; display: flex; align-items: center; .name { margin-right: auto; } .switch { height: var(--bar); } } .room { position: relative; > iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; } }
 
   .switches { position: absolute; display: flex; z-index: 6; --card: #fff; --on: #101112; }
   /* the weather: a card that drops from its sign while you're on either */
@@ -19,3 +23,4 @@
   .switch { all: unset; box-sizing: border-box; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; border-radius: 10px;
     svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; } &[data-sign="pause"] svg { stroke-width: 3; } &[data-sign="play"] svg { fill: currentColor; } &:focus-visible { outline: 2px solid; outline-offset: -4px; } }
 }
+@layer base { @container site (max-height: 470px) { .inside { --bar: 36px; } } }

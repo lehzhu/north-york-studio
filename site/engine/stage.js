@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 export class Stage {
   constructor(canvas, { rider, lean, air }) {
-    this.canvas = canvas; this.rider = rider; this.lean = lean; this.air = air; this.world = null; this.far = 0; this.time = 0; this.paused = false; this.sharp = 1; this.mean = 0.0167; this.seen = 0; this.tried = 0; this.settled = false;
+    this.canvas = canvas; this.rider = rider; this.lean = lean; this.air = air; this.world = null; this.far = 0; this.time = 0; this.paused = false; this.sharp = 1; this.mean = 0.0167; this.seen = 0; this.tried = 0; this.settled = false; this.held = false;
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); this.gl.outputColorSpace = THREE.SRGBColorSpace; this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = THREE.PCFSoftShadowMap;
     new ResizeObserver(() => this.size()).observe(canvas); this.last = 0; this.tick = this.tick.bind(this); requestAnimationFrame(this.tick);
   }
@@ -16,10 +16,12 @@ export class Stage {
     this.rider.settle(world.scene, world.props, world.pool, world.back);
   }
   size() {
-    const w = this.canvas.clientWidth, h = this.canvas.clientHeight; if (!w || !h || !this.world) return;
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight; if (!w || !h || !this.world || this.held) return;
     this.gl.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(3e6 / (w * h))) * this.sharp); this.gl.setSize(w, h, false); // never more than about 3 million dots
     const c = this.world.camera; c.aspect = w / h; this.world.size?.(w, h); c.updateProjectionMatrix(); if (this.rider.place?.scene === this.world.scene) this.rider.place.back = this.world.back ?? 16;
   }
+  // Something's open over the street: stop drawing it, and give back the memory it was drawn in
+  hold(on) { if (on === this.held) return; this.held = on; if (!this.world) return; if (!on) return this.size(); this.gl.setPixelRatio(1); this.gl.setSize(2, 2, false); this.draw(); }
   // If frames keep coming late, draw fewer dots. If that doesn't help, it's the browser holding every page back (they do, on battery):
   // go back to sharp and leave it there.
   pace(sec) {
@@ -27,10 +29,11 @@ export class Stage {
     if (this.tried && this.mean > this.tried * 0.93) { this.sharp = 1; this.settled = true; } else if (this.sharp > 0.55) { this.tried = this.mean; this.sharp = Math.max(0.55, this.sharp - 0.15); } else return; this.size();
   }
   tick(now) {
-    requestAnimationFrame(this.tick); const real = Math.min((now - this.last) / 1000 || 0, 0.25); this.last = now; if (!this.world || document.hidden) return; this.pace(real); this.step(Math.min(real, 0.05));
+    requestAnimationFrame(this.tick); const real = Math.min((now - this.last) / 1000 || 0, 0.25); this.last = now; if (!this.world || this.held || document.hidden) return; this.pace(real); this.step(Math.min(real, 0.05));
   }
   step(dt) {
     this.lean.update(dt); this.air.update(dt); let gone = 0; if (!this.paused) { gone = this.rider.update(dt); this.far += gone; this.time += dt; }
-    const { width: w, height: h } = this.gl.domElement; this.world.frame({ dt: this.paused ? 0 : dt, far: this.far, time: this.time, rider: this.rider, x: this.lean.x, y: this.lean.y, air: this.air, speed: this.paused ? 0 : this.rider.v, w, h }); this.gl.toneMappingExposure = this.world.light.exposure; if (this.world.draw) this.world.draw(this.gl); else this.gl.render(this.world.scene, this.world.camera);
+    const { width: w, height: h } = this.gl.domElement; this.world.frame({ dt: this.paused ? 0 : dt, far: this.far, time: this.time, rider: this.rider, x: this.lean.x, y: this.lean.y, air: this.air, speed: this.paused ? 0 : this.rider.v, w, h }); this.gl.toneMappingExposure = this.world.light.exposure;  this.draw();
   }
+  draw() { if (this.world.draw) this.world.draw(this.gl); else this.gl.render(this.world.scene, this.world.camera); }
 }
