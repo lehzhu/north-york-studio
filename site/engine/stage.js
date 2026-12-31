@@ -2,6 +2,8 @@
 // presses Pause: the loop is the page, so it runs for people who've asked their computer for less motion too, with Pause in reach.
 import * as THREE from 'three';
 
+const STORM = { sun: { high: -9, way: 250 }, hour: 22, cloud: 0.6, rain: 1, snow: 1, fog: 0, wet: 1, cover: 0.5, wind: 10, thunder: 0 }; // everything at once
+
 export class Stage {
   constructor(canvas, { rider, lean, air }) {
     this.canvas = canvas; this.rider = rider; this.lean = lean; this.air = air; this.world = null; this.far = 0; this.time = 0; this.paused = false; this.sharp = 1; this.mean = 0.0167; this.seen = 0; this.tried = 0; this.settled = false; this.held = false;
@@ -12,7 +14,9 @@ export class Stage {
   show(world) {
     this.world = world; world.scene.add(this.rider.group); this.gl.toneMapping = world.tone ?? THREE.ACESFilmicToneMapping; this.seen = -60; this.size();
     // build one of each thing he rides now, so the first ramp doesn't cost a stutter when it turns up
-    const T = this.rider.takes; world.pool = {}; for (const [what, take] of [['cone', T.kickflip], ['ramp', T.indy], ['fifty', T.fifty], ['boardslide', T.boardslide]]) { const o = world.props(what, take); world.scene.add(o); world.pool[what] = [o]; } this.gl.compile(world.scene, world.camera); for (const [o] of Object.values(world.pool)) o.removeFromParent();
+    const T = this.rider.takes; world.pool = {}; for (const [what, take] of [['cone', T.kickflip], ['ramp', T.indy], ['fifty', T.fifty], ['boardslide', T.boardslide]]) { const o = world.props(what, take); world.scene.add(o); world.pool[what] = [o]; }
+    // and draw everything there is once, very small, at night in the worst weather, so the first time it rains or gets dark it's all ready
+    this.gl.setPixelRatio(1); this.gl.setSize(16, 16, false); world.frame({ dt: 0, far: 0, time: 0, rider: this.rider, x: 0, y: 0, air: STORM, speed: 0, w: 16, h: 16 }); this.gl.toneMappingExposure = 1; this.draw(); for (const [o] of Object.values(world.pool)) o.removeFromParent(); this.size();
     this.rider.settle(world.scene, world.props, world.pool, world.back);
   }
   size() {
