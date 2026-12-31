@@ -27,15 +27,27 @@
 }
 @keyframes said { from { opacity: 0; } }
 
+/* a short window: two columns, as they do when there are a lot of names */
+@container site (min-aspect-ratio: 1.15) and (max-height: 660px) {
+  .blue-hour {
+    &::before { background: radial-gradient(48cqw 74cqh at 66cqw 42cqh, rgb(15 32 66 / .55), transparent 74%); }
+    .credits { left: 35cqw; right: 2cqw; top: max(38px, 10cqh); display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 2.3cqh 1cqw; font-size: clamp(13px, min(3cqh, 1.55cqw), 17px);
+      section + section { margin: 0; } section:nth-child(2) { grid-area: 1 / 2 / 3; } h2 { margin-left: 10.9em; } li button { grid-template-columns: 10.9em 1fr; } .part { padding-right: 1em; } }
+    .say { font-size: clamp(15px, 2.9cqh, 19px); } }
+}
+@container site (min-aspect-ratio: 1.15) and (max-height: 400px) { .blue-hour { .credits { top: 38px; h2 { display: none; } } .say { display: block; bottom: 9px; max-width: none; min-height: 0; font-size: 14px; } .go { display: inline-flex; margin: 0 0 0 .8em; } } }
+@container site (min-aspect-ratio: 1.15) and (max-height: 660px) and (max-width: 800px) { .blue-hour .credits { left: 46cqw; font-size: clamp(13px, 3.6cqh, 16px); .part { display: none; } h2 { margin-left: 0; } li button { grid-template-columns: 1fr; } } }
+
 /* on a phone he has the top of the screen; the credits run underneath, over the road */
 @container site (max-aspect-ratio: 1.15) {
   .blue-hour { font-size: 16px;
     h1 { left: 20px; top: 14px; font-size: 20px; } .switches { right: 20px; top: 12px; gap: 16px; button { padding: 6px 0; } }
-    .credits { left: 0; right: 0; top: 43cqh; bottom: 0; padding: 22px 20px 190px; overflow-y: auto; overscroll-behavior: contain; background: none; -webkit-background-clip: border-box; color: #fff; -webkit-mask: linear-gradient(transparent, #000 34px); mask: linear-gradient(transparent, #000 34px);
+    .credits { left: 0; right: 0; top: 43cqh; bottom: 0; padding: 22px 20px 190px; scroll-padding: 44px 0 168px; overflow-y: auto; overscroll-behavior: contain; background: none; -webkit-background-clip: border-box; color: #fff; -webkit-mask: linear-gradient(transparent, #000 34px); mask: linear-gradient(transparent, #000 34px);
       h2 { color: rgb(255 255 255 / .62); } .part { color: rgb(255 255 255 / .66); } li button { padding: 8px 0; } }
     &::before { content: ""; position: absolute; inset: 38cqh 0 0; background: linear-gradient(transparent, rgb(14 20 38 / .82) 16%, rgb(14 20 38 / .9)); }
     .say { left: 0; right: 0; bottom: 0; max-width: none; padding: 34px 20px 18px; min-height: 0; background: linear-gradient(transparent, #0e1426 26px); font-size: 16px; } }
 }
+@container site (max-width: 350px) { .blue-hour { h1 { font-size: 17px; } .switches { font-size: 14px; gap: 12px; } } }
 @media (prefers-reduced-motion: reduce) { .blue-hour .say.new { animation: none; } }
 
 #site[data-look="blue-hour"] { background: linear-gradient(#2a5c98, #213e6f 55%, #14233f); }

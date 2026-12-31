@@ -24,7 +24,7 @@ export function createApp({ base, canvas, music }) {
     },
   };
   app.ready = (async () => { try {
-    [rider] = await Promise.all([loadRider(`${base}skate/`, (got, all) => tell('loading', all ? got / all : null)), lettering()]); rider.deck(board('skate')); stage = new Stage(canvas, { rider, lean, sound: audio }); if (stage.calm.matches) rider.still('cruise');
+    [rider] = await Promise.all([loadRider(`${base}skate/`, (got, all) => tell('loading', all ? Math.min(1, got / all) : null)), lettering()]); rider.deck(board('skate')); stage = new Stage(canvas, { rider, lean, sound: audio }); if (stage.calm.matches) rider.still('cruise');
     rider.on.trick = (name) => tell('trick', ALL.find((q) => q.trick === name)); rider.on.land = () => tell('land', picked); if (waiting) { const id = waiting; waiting = null; setTimeout(() => app.pick(id), 400); } tell('ready'); } catch (e) { tell('flat'); throw e; }
   })(); app.ready.catch(() => {});
   return app;
@@ -37,5 +37,5 @@ export const links = (item) => [item.go, ...(item.more ?? [])].map(link);
 // two plain switches every direction needs somewhere
 export function switches(app, words = { music: ['Music off', 'Music on'], move: ['Pause', 'Play'] }) {
   const m = el('button', { type: 'button', class: 'music', 'data-sound': '', onclick: () => app.audio.toggle() }), p = el('button', { type: 'button', class: 'pause', onclick: () => app.pause() }); app.audio.change((on) => { m.textContent = words.music[+on]; m.setAttribute('aria-pressed', on); });
-  const say = (q) => { p.textContent = words.move[+q]; }; say(false); const off = app.listen((what, q) => { if (what === 'pause') say(q); }); return { music: m, pause: p, off };
+  const say = (q) => { p.textContent = words.move[+q]; }; say(false); const off = app.listen((what, q) => { if (what === 'pause') say(q); }); for (const b of [m, p]) b.classList.add('switch'); return { music: m, pause: p, off };
 }

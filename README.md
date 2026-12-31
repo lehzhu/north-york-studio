@@ -19,7 +19,7 @@ Once one is chosen, delete the other folders in `site/versions/`, the bar in `si
 
 ## Where things are
 
-- `site/content.js`: every project and personal detail, its link and its trick. All four directions read this one list
+- `site/content.js`: every project and personal detail, its link and its trick. All four directions read this one list, and the build writes it into the HTML too, for search engines and anyone without JavaScript
 - `site/engine/`: the skater, the parallax, the sound, the deck drawings, and pieces of scenery
 - `site/versions/`: each direction's world (`world.js`), page (`index.js`) and look (`style.css`)
 - `public/skate/`: the baked skater and takes, and pictures cut from the drone film

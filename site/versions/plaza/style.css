@@ -48,6 +48,17 @@
     .cabinet { padding: 4px; gap: 3px; grid-template-rows: repeat(6, minmax(0, 1fr)) auto; flex: 0 1 34cqh; min-height: 0; } .upstairs { grid-template-columns: 1fr .7fr .8fr 1.5fr .85fr; gap: 3px; .panel { height: 32px; } .panel .lettering { font-size: 11.5px; } }
     .reader { width: 100%; margin-top: 6px; border-width: 4px; } .letters { div { height: 25px; } b { font-size: 25px; line-height: 26px; letter-spacing: .02em; } } .neon { top: calc(100% + 10px); gap: 8px; a { font-size: 15px; } } }
 }
+@container site (max-aspect-ratio: 1.15) or (max-height: 430px) { .plaza .baseball .lettering { font-size: min(54cqh, 8.4cqw); span { display: inline; } } }
+/* a phone with its browser's bars showing: the sign has to finish with room for the link hung under it */
+@container site (max-aspect-ratio: 1.15) and (max-height: 720px) {
+  .plaza { .pylon { top: 36cqh; padding-bottom: 54px; } .top { flex: none; } .cabinet { flex: 1 1 0; max-height: 40cqh; } .reader { flex: none; } }
+}
+@container site (max-aspect-ratio: 1.15) and (max-height: 600px) {
+  .plaza { .pylon { top: 33.5cqh; padding-bottom: 46px; } .top { height: 36px; border-radius: 20px 20px 5px 5px; .ny { font-size: 17px; } .st { font-size: 23px; } } .cabinet { gap: 2px; padding: 3px; } .upstairs .panel { height: 27px; } .reader { margin-top: 4px; padding-block: 2px; border-width: 3px; } .letters { div { height: 21px; } b { font-size: 21px; line-height: 22px; } } .neon { top: calc(100% + 7px); } }
+}
+@container site (max-aspect-ratio: 1.15) and (max-width: 350px) { .plaza { .letters b { letter-spacing: 0; font-size: 19px; min-width: .16em; } .upstairs .panel .lettering { font-size: 10px; } .neon { gap: 5px; a { font-size: 13px; padding-inline: .8em; } } } }
+/* a phone on its side: the offices upstairs get a bigger share, so you can still hit them */
+@container site (min-aspect-ratio: 1.15) and (max-height: 430px) { .plaza .cabinet { grid-template-rows: 8.4cqh 8cqh 8cqh 8cqh 7.2cqh 7.2cqh 7.9cqh; } }
 @media (prefers-reduced-motion: reduce) { .plaza .panel { animation: none !important; } }
 
 #site[data-look="plaza"] { background: linear-gradient(#5d666c, #8b6f74 40%, #6d666b 60%); }

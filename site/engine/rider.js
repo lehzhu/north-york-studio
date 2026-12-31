@@ -1,5 +1,5 @@
 // The skater. Nothing here works out how to skate: every movement was performed in North York Skate, by its own physics, and
-// written down sixty times a second (see docs/takes.md). This plays those takes back, blends one into the next, and says how far he
+// written down sixty times a second (see tools/takes). This plays those takes back, blends one into the next, and says how far he
 // rolled, so the world can go past at exactly the speed his foot is pushing it.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -12,9 +12,16 @@ const sample = (list, x) => { const i = clamp(x, 0, list.length - 1), a = Math.f
 const IDLE = ['cruise', 'push', 'cruise', 'push1'], COAST = 5.2, FADE = 0.28;
 
 export async function loadRider(base, progress = () => {}) {
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const [gltf, takes] = await Promise.all([loader.loadAsync(`${base}rider.glb`, (e) => progress(e.loaded, e.total)), fetch(`${base}takes.json`).then((r) => r.json())]);
+  const [gltf, takes] = await Promise.all([model(base, progress), fetch(`${base}takes.json`).then((r) => r.json())]);
   return new Rider(gltf, takes);
+}
+async function model(base, progress) {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  if (import.meta.env.MODE !== 'preview') return loader.loadAsync(`${base}rider.glb`, (e) => progress(e.loaded, e.total));
+  // the preview gets looked at in places that won't serve a .glb, so there the same bytes travel as text (see vite.config.mjs)
+  const { size, glb } = JSON.parse(await new THREE.FileLoader().loadAsync(`${base}rider.json`, (e) => progress(e.loaded, 1.24e6)));
+  const bytes = Uint8Array.from(atob(glb), (c) => c.charCodeAt(0)); if (bytes.length !== size) throw new Error('rider.json is cut short');
+  return loader.parseAsync(bytes.buffer, '');
 }
 
 class Rider {
@@ -29,7 +36,7 @@ class Rider {
     const body = this.root.getObjectByProperty('isSkinnedMesh', true); this.body = body; body.material.onBeforeCompile = (s) => this.#dressed(s);
     this.art = this.root.getObjectByName('art').material; this.art.color.set('#ffffff'); this.ply = this.root.getObjectByName('ply').material;
     this.wheels = [0, 1, 2, 3].map((i) => this.root.getObjectByName(`wheel${i}`)); this.plain = new Map(); this.root.traverse((o) => { if (o.isMesh) this.plain.set(o, o.material); });
-    this.live = []; this.beat = 0; this.v = 3; this.ease = 1; this.wait = null; this.rate = 1; this.events = []; this.prop = null; this.makeProp = null; this.on = { trick() {}, land() {}, sound() {} };
+    this.live = []; this.beat = 0; this.v = 3; this.wait = null; this.rate = 1; this.events = []; this.prop = null; this.makeProp = null; this.on = { trick() {}, land() {}, sound() {} };
     this.start('cruise', 0);
   }
   // the scan's T-shirt is one flat grey, marked in the picture's alpha: any colour you like
@@ -49,9 +56,9 @@ class Rider {
     const take = this.takes[name]; if (!take) throw new Error(`no take called ${name}`);
     let action = this.actions[name].find((a) => !this.live.some((l) => l.action === a)); if (!action) { const i = this.live.findIndex((l) => l.name === name); action = this.live[i].action; action.stop(); this.live.splice(i, 1); }
     action.reset(); action.time = from; action.setEffectiveWeight(fade ? 0 : 1); action.play();
-    const v0 = sample(take.v, from * 20); this.ease = this.live.length ? clamp(this.v / v0, 0.6, 1.5) : 1; // carry the speed over; it evens out in a second or so
+    const ease = this.live.length ? clamp(this.v / sample(take.v, from * 20), 0.5, 1.8) : 1; // carry the speed he had into this take; it evens out in a second or so
     const down = Math.max(0, ...(take.air || []).map((q) => q[1]), ...(take.grind || []).map((q) => q[1])), rest = take.long - 0.3;
-    this.live.push({ name, take, action, t: from, w: fade ? 0 : 1, fade, trick, from, landed: false, done: trick ? (down ? Math.min(rest, down + 0.45) : rest) : name === 'cruise' ? COAST : rest, ev: (take.ev || []).filter((e) => e[0] >= from) });
+    this.live.push({ name, take, action, ease, t: from, w: fade ? 0 : 1, fade, trick, from, landed: false, done: trick ? (down ? Math.min(rest, down + 0.45) : rest) : name === 'cruise' ? COAST : rest, ev: (take.ev || []).filter((e) => e[0] >= from) });
     if (trick) { this.on.trick(name, take); const p = take.rail || take.ramp; if (this.prop && !p && this.prop.x + this.prop.long > -0.6) this.prop.sinking = true; // changed your mind: the ledge he was heading for sinks out of the way
       if (p && this.makeProp) { this.prop?.object.removeFromParent(); this.prop = { object: this.makeProp(name, take), x: p.from, long: p.long ?? p.to - p.from, of: this.now }; } }
   }
@@ -63,9 +70,9 @@ class Rider {
     dt *= this.rate; this.events.length = 0; let speed = 0, total = 0; const now = this.now;
     for (const l of this.live) { const was = l.t; l.t = Math.min(l.take.long, l.t + dt); l.action.time = l.t; if (l === now) { l.w = l.fade ? Math.min(1, l.w + dt / l.fade) : 1; for (const e of l.ev) if (e[0] > was && e[0] <= l.t) { this.events.push(e); this.on.sound(e); } } }
     // the newest fades in over whatever is still showing beneath it
-    let left = 1; for (let i = this.live.length - 1; i >= 0; i--) { const l = this.live[i], s = l.w * l.w * (3 - 2 * l.w), w = i ? s * left : left; left -= w; l.action.setEffectiveWeight(w); speed += w * sample(l.take.v, l.t * 20); total += w; }
+    let left = 1; for (let i = this.live.length - 1; i >= 0; i--) { const l = this.live[i], s = l.w * l.w * (3 - 2 * l.w), w = i ? s * left : left; left -= w; l.action.setEffectiveWeight(w); speed += w * sample(l.take.v, l.t * 20) * l.ease; total += w; l.ease += (1 - l.ease) * (1 - Math.exp(-dt * (l.take.rail || l.take.ramp ? 3.2 : 1.1))); }
     if (now.w >= 1 && this.live.length > 1) for (const l of this.live.splice(0, this.live.length - 1)) l.action.stop();
-    this.mixer.update(0); this.v = (speed / (total || 1)) * this.ease; this.ease += (1 - this.ease) * (1 - Math.exp(-dt * (now.take.rail || now.take.ramp ? 3.2 : 1.1)));
+    this.mixer.update(0); this.v = speed / (total || 1);
     const step = this.v * dt; this.spin = ((this.spin || 0) + step / 0.027) % (Math.PI * 2); for (const w of this.wheels) w.rotation.x = this.spin;
     if (this.prop) { const p = this.prop; p.x -= p.of === this.now ? sample(p.of.take.v, p.of.t * 20) * dt : step; p.object.position.x = p.x; if (p.sinking) p.object.position.y -= dt * 4; if (p.x < -16 || p.object.position.y < -1.2) { p.object.removeFromParent(); this.prop = null; } }
     const down = (now.take.air || []).at(-1)?.[1]; if (now.trick && down && !now.landed && now.t >= down) { now.landed = true; this.on.land(now.name); }
