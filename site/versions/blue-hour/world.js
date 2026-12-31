@@ -1,7 +1,7 @@
 // Blue hour: the drone film from down on the street. The towers, the lights along the horizon and the sky are cut from the film
 // itself; the road, the lamps and everything near enough to move past quickly are built here.
 import * as THREE from 'three';
-import { belt, blotches, cards, contact, cracks, dice, glow, glowMap, image, painted, pick, round, speckle, TREE, treeSize, wedge } from '../../engine/kit.js';
+import { belt, blotches, cards, cone, contact, cracks, dice, glow, glowMap, image, painted, pick, round, speckle, TREE, treeSize, wedge } from '../../engine/kit.js';
 
 const SODIUM = '#ff8a2e', LAMPS = 17, KERB = 0.13;
 
@@ -63,13 +63,14 @@ export async function blueHour(base) {
   // ---- things he rides
   const concrete = new THREE.MeshStandardMaterial({ map: slabs.clone(), color: '#d6d2ca', roughness: 0.85 }); concrete.map.repeat.set(1, 0.3); const bar = new THREE.MeshStandardMaterial({ color: '#b9c0c9', roughness: 0.35, metalness: 0.8 }), ply = new THREE.MeshStandardMaterial({ color: '#c79a62', roughness: 0.7 });
   const props = (name, take) => { const g = new THREE.Group(), solid = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+    if (!take.ramp && !take.rail) return cone();
     if (take.ramp) g.add(wedge(take.ramp, 1.3, ply));
     else { const { from, to, y } = take.rail, L = to - from; if (name === 'fifty') { solid(new THREE.BoxGeometry(L, y - 0.02, 0.62).translate(L / 2, (y - 0.02) / 2, -0.27), concrete); solid(new THREE.BoxGeometry(L, 0.05, 0.05).translate(L / 2, y - 0.03, 0.03), bar); } else { solid(new THREE.CylinderGeometry(0.028, 0.028, L, 12).rotateZ(Math.PI / 2).translate(L / 2, y - 0.028, 0), bar); for (const x of [0.35, L / 2, L - 0.35]) { solid(new THREE.CylinderGeometry(0.022, 0.022, y, 10).translate(x, y / 2, 0), bar); solid(new THREE.BoxGeometry(0.16, 0.012, 0.4).translate(x, 0.006, 0), bar); } } }
     return g; };
 
   const view = { x: 0, y: 1.12, z: 7.6 }; let rise = 0; const v = new THREE.Vector3();
   return {
-    scene, camera, page: null, slow: 0.72, exposure: 1.02, props, tee: '#f3f1ea',
+    scene, camera, page: null, exposure: 1.02, props, tee: '#f3f1ea',
     size(w, h) { // he keeps to the left, low down; on a tall screen he has the top of it to himself. Shifting the lens keeps the towers upright
       const wide = w / h, f = (deg) => Math.tan(THREE.MathUtils.degToRad(deg / 2)); let up; view.follow = wide > 1.15 ? 0.2 : 0.42; if (wide > 1.15) { camera.fov = 30; view.z = 7.6; view.x = f(30) * wide * view.z * 0.5; up = 0.17; } else { camera.fov = 44; view.z = 8.6; view.x = 0.3; up = -0.25; } camera.setViewOffset(w, h, 0, -h * up, w, h);
     },
@@ -81,7 +82,7 @@ export async function blueHour(base) {
       shade.userData.under(rider.height); rise += (rider.height * view.follow - rise) * (1 - Math.exp(-dt * 5));
       // the camera drifts toward the cursor, so the street leans away from it, near things most
       camera.position.set(view.x + x * 0.55, view.y - y * 0.22 + rise, view.z); camera.rotation.set(y * -0.02 + rise * 0.01, -x * 0.045, 0); camera.updateMatrixWorld();
-      if (this.page) { const on = (i) => (v.set(spots[i].position.x, 4, -0.9).project(camera).x + 1) / 2; this.page.lit(on(1), on(2)); }
+      if (this.page?.lit) { const on = (i) => (v.set(spots[i].position.x, 4, -0.9).project(camera).x + 1) / 2; this.page.lit(on(1), on(2)); }
     },
   };
 }

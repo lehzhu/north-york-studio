@@ -16,7 +16,7 @@ async function show(id) {
   page.classList.add('dressing'); void page.offsetWidth; Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]).then(() => page.classList.remove('dressing')); // laying it out is what sends for the fonts
   if (!app.rider) { const wait = el('p', { class: 'wait', role: 'status' }), off = app.listen((what, k) => { if (what === 'loading' && k) wait.textContent = `He’s on his way: ${Math.round(k * 100)}%`; if (what === 'ready' || what === 'flat') { wait.remove(); off(); } }); page.append(wait); }
   for (const a of document.querySelectorAll('#looks a')) if (a.hash === `#${id}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-  try { const world = await app.show((b) => (worlds[id] ??= look.world(`${b}skate/`))); if (mine !== turn) return; world.page = built; if (app.picked) app.pick(app.picked.id); requestAnimationFrame(() => requestAnimationFrame(() => site.classList.remove('changing'))); } catch (e) { console.warn('no picture, just the page:', e); site.classList.add('flat'); site.classList.remove('changing'); }
+  try { const world = await app.show((b) => (worlds[id] ??= look.world(`${b}skate/`))); if (mine !== turn) return; world.page = built; world.enter?.(app.picked); requestAnimationFrame(() => requestAnimationFrame(() => site.classList.remove('changing'))); } catch (e) { console.warn('no picture, just the page:', e); site.classList.add('flat'); site.classList.remove('changing'); }
 }
 const wanted = () => { const id = location.hash.slice(1); return LOOKS[id] ? id : Object.keys(LOOKS)[0]; };
 if (PREVIEW) {

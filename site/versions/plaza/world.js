@@ -1,7 +1,8 @@
 // Plaza: a strip mall parking lot just after the lights come on. The sky is the winter sunset from the drone film; the towers
 // behind are from it too, with the evening laid over them.
 import * as THREE from 'three';
-import { belt, blotches, cards, contact, cracks, dice, glow, glowMap, image, painted, pick, round, speckle, wedge } from '../../engine/kit.js';
+import { belt, blotches, cards, cone, contact, cracks, dice, glow, glowMap, image, painted, pick, round, speckle, wedge } from '../../engine/kit.js';
+import { CALLED } from '../../content.js';
 
 const STALL = 2.7;
 
@@ -37,20 +38,18 @@ export async function plaza(base) {
   scene.add(new THREE.HemisphereLight('#d4c0c6', '#5a504f', 1.5)); const over = new THREE.DirectionalLight('#fff0d6', 1.9), rim = new THREE.DirectionalLight('#ff9279', 2.3), key = new THREE.DirectionalLight('#ffe7dc', 1.15); over.position.set(1.6, 7, -2.6); rim.position.set(-8, 1.5, -6); key.position.set(3, 2.2, 8); over.castShadow = true; over.shadow.mapSize.set(1024, 1024); Object.assign(over.shadow.camera, { left: -3.5, right: 3.5, top: 3.5, bottom: -3.5, near: 1, far: 16 }); over.shadow.radius = 5; over.shadow.bias = -0.0006; scene.add(over, rim, key);
   const shade = contact(0.6); scene.add(shade);
 
-  // ---- the trick's name, stencilled on the tar like FIRE ROUTE
-  const stencil = (text) => { const f = '"Saira Stencil One", Impact, sans-serif', L = text.length * 0.66 + 0.5, m = new THREE.Mesh(new THREE.PlaneGeometry(L, 2.5), new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: painted(1024, 256, (x) => { x.fillStyle = '#ffd34a'; x.font = `236px ${f}`; x.textBaseline = 'middle'; const w = x.measureText(text).width; x.setTransform(1000 / w, 0, 0, 1.12, 12, 0); x.fillText(text, 0, 122); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'destination-out'; const q = dice(text.length); for (let i = 0; i < 1500; i++) { x.fillStyle = `rgba(0,0,0,${q() * 0.7})`; x.fillRect(q() * 1024, q() * 256, 1 + q() * 4, 1 + q() * 4); } }) })); m.rotation.x = -Math.PI / 2; m.position.set(L / 2 + 3.1, 0.006, -0.35); m.receiveShadow = true; m.renderOrder = 1; m.userData.long = L; return m; }; const words = [];
+  // ---- the trick's name, stencilled on the tar like FIRE ROUTE, on the way up to whatever he does it on
+  const stencil = (text) => { const f = '"Saira Stencil One", Impact, sans-serif', L = text.length * 0.44 + 0.3, m = new THREE.Mesh(new THREE.PlaneGeometry(L, 1.75), new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: painted(1024, 256, (x) => { x.fillStyle = '#ffd34a'; x.font = `236px ${f}`; x.textBaseline = 'middle'; const w = x.measureText(text).width; x.setTransform(1000 / w, 0, 0, 1.12, 12, 0); x.fillText(text, 0, 122); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'destination-out'; const q = dice(text.length); for (let i = 0; i < 1500; i++) { x.fillStyle = `rgba(0,0,0,${q() * 0.7})`; x.fillRect(q() * 1024, q() * 256, 1 + q() * 4, 1 + q() * 4); } }) })); m.rotation.x = -Math.PI / 2; m.position.set(-L / 2 - 1.3, 0.006, 0.1); m.receiveShadow = true; m.renderOrder = 1; return m; };
 
   const kerb = new THREE.MeshStandardMaterial({ color: '#d8cdbf', roughness: 0.9 }), yellow = new THREE.MeshStandardMaterial({ color: '#f0b92c', roughness: 0.55 }), ply = new THREE.MeshStandardMaterial({ color: '#c79a62', roughness: 0.7 });
-  const props = (name, take) => { const g = new THREE.Group(), put = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; g.add(m); }; if (take.ramp) g.add(wedge(take.ramp, 1.25, ply)); else { const { from, to, y } = take.rail, L = to - from; if (name === 'fifty') { put(new THREE.BoxGeometry(L, y - 0.02, 0.62).translate(L / 2, (y - 0.02) / 2, -0.27), kerb); put(new THREE.BoxGeometry(L, 0.05, 0.05).translate(L / 2, y - 0.03, 0.03), yellow); } else { put(new THREE.CylinderGeometry(0.03, 0.03, L, 12).rotateZ(Math.PI / 2).translate(L / 2, y - 0.03, 0), yellow); for (const x of [0.35, L / 2, L - 0.35]) put(new THREE.CylinderGeometry(0.026, 0.026, y, 10).translate(x, y / 2, 0), yellow); } } return g; };
+  const props = (name, take) => { const g = new THREE.Group(), put = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; g.add(m); }; const word = stencil(CALLED[name].toUpperCase()); g.add(word); g.userData.fade = (k) => { word.material.opacity = k; }; if (take.ramp) g.add(wedge(take.ramp, 1.25, ply)); else if (!take.rail) g.add(cone()); else { const { from, to, y } = take.rail, L = to - from; if (name === 'fifty') { put(new THREE.BoxGeometry(L, y - 0.02, 0.62).translate(L / 2, (y - 0.02) / 2, -0.27), kerb); put(new THREE.BoxGeometry(L, 0.05, 0.05).translate(L / 2, y - 0.03, 0.03), yellow); } else { put(new THREE.CylinderGeometry(0.03, 0.03, L, 12).rotateZ(Math.PI / 2).translate(L / 2, y - 0.03, 0), yellow); for (const x of [0.35, L / 2, L - 0.35]) put(new THREE.CylinderGeometry(0.026, 0.026, y, 10).translate(x, y / 2, 0), yellow); } } return g; };
 
   const view = { x: 0, y: 1.16, z: 7.6 }; let rise = 0;
   return {
-    scene, camera, exposure: 1.02, props, tee: '#f4f0e6', slow: 0.7, page: null,
-    picked(item) { if (!item) return; const m = stencil(item.move.toUpperCase()); scene.add(m); words.push(m); },
+    scene, camera, exposure: 1.02, props, tee: '#f4f0e6', page: null,
     size(w, h) { const wide = w / h, f = (d) => Math.tan(THREE.MathUtils.degToRad(d / 2)); let up; view.follow = wide > 1.15 ? 0.2 : 0.42; if (wide > 1.15) { camera.fov = 30; view.z = 7.6; view.x = f(30) * wide * view.z * 0.52; up = 0.16; } else { camera.fov = 44; view.z = 9.6; view.x = 0.3; up = -0.3; } camera.setViewOffset(w, h, 0, -h * up, w, h); },
-    frame({ dt, gone: step, far, rider, x, y }) {
+    frame({ dt, far, rider, x, y }) {
       gone.value = far; tar.offset.x = (far / 170) * 28; back.userData.move(far); row.userData.move(far); for (const b of [units, poles]) b.move(far); cars.forEach((q, i) => { M.makeTranslation(round(q.x, far, 34 * STALL, 42), 0, q.z); for (const p of parts) p.setMatrixAt(i, M); }); for (const p of parts) p.instanceMatrix.needsUpdate = true; for (let i = 0; i < 34; i++) { M.makeTranslation(round(i * STALL + STALL / 2, far, 34 * STALL, 42), 0.065, -6.75); stop.setMatrixAt(i, M); } stop.instanceMatrix.needsUpdate = true;
-      for (const m of [...words]) { m.position.x -= step; if (m.position.x < -m.userData.long - 14) { m.removeFromParent(); m.material.map.dispose(); m.material.dispose(); m.geometry.dispose(); words.splice(words.indexOf(m), 1); } }
       shade.userData.under(rider.height); rise += (rider.height * view.follow - rise) * (1 - Math.exp(-dt * 5)); camera.position.set(view.x + x * 0.55, view.y - y * 0.22 + rise, view.z); camera.rotation.set(y * -0.02 + rise * 0.01, -x * 0.045, 0);
     },
   };

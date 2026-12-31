@@ -1,28 +1,30 @@
 /* Fisheye. White page, black glass, one red dot. The lettering is National Park, cut with the same sort of router as the names on lenses. */
 .fisheye {
   --u: min(1cqh, .674cqw); /* a hundredth of the lens; it gives way when the window's narrow */
-  color: #101112; font: 500 clamp(13px, 2.72cqh, 27px)/1.26 "National Park Variable", "Avenir Next", "Segoe UI", sans-serif;
+  color: #101112; font: 500 clamp(13px, 2.2cqh, 21px)/1.3 "National Park Variable", "Avenir Next", "Segoe UI", sans-serif;
   button { all: unset; box-sizing: border-box; cursor: pointer; }
   .lens { position: absolute; left: calc(26.8cqw - 54 * var(--u)); top: calc(50cqh - 54 * var(--u)); width: calc(108 * var(--u)); height: calc(108 * var(--u)); overflow: visible; pointer-events: none; }
   .bezel { fill: none; stroke: #0c0d0e; stroke-width: 4.9; } .lip { fill: none; stroke: #2b2d30; stroke-width: .28; } .grip { fill: none; stroke: #17191b; stroke-width: 4.6; } .knurl { fill: none; stroke: #2e3134; stroke-width: 3.6; stroke-dasharray: .62 .72; }
-  .dot { fill: #e3221b; stroke: #0c0d0e; stroke-width: .5; } .ring { transition: transform .55s cubic-bezier(.3,1.25,.5,1); }
+  .dot { fill: #e3221b; stroke: #0c0d0e; stroke-width: .5; } .ring { transition: transform .4s cubic-bezier(.3,1.25,.5,1); }
   .cut { fill: #f4f4f1; font-size: 2.3px; font-weight: 600; letter-spacing: .3px; text-anchor: middle; }
 
-  .side { position: absolute; left: 26.8cqw; right: 3cqw; top: 0; bottom: 0; } .bulge { float: left; width: calc(58 * var(--u)); height: 100cqh; shape-outside: circle(calc(57.5 * var(--u)) at 0 50cqh); }
-  h1 { margin: 0; padding-top: 4cqh; font-size: 1em; line-height: inherit; font-weight: 800; } .switches { position: absolute; right: 0; top: 4cqh; display: flex; gap: 1.2em; font-size: max(.78em, 13px); button:hover { text-decoration: underline; } }
-  ul { list-style: none; margin: 0; padding: 1.7cqh 0 0; } .list button { padding: 0 .1em; margin-left: -.1em; } .list button:hover { color: #d01710; }
-  button[aria-pressed="true"] { font-weight: 800; font-size: 1.62em; line-height: 1.12; letter-spacing: -.015em; }
-  .open { padding: .25em 0 .8em; font-size: max(.8em, 13px); line-height: 1.38; p { margin: 0; padding-right: 2cqw; text-wrap: pretty; } .go { padding-top: .5em; } .go a { margin-right: 1.2em; } a { color: inherit; font-weight: 800; text-decoration: underline #e3221b .16em; text-underline-offset: .22em; } a:hover { color: #d01710; } }
+  /* every line, word or description, starts where the glass lets it */
+  .side { position: absolute; left: 26.8cqw; right: 3cqw; top: 0; bottom: 0; } .bulge { float: left; width: calc(59 * var(--u)); height: 100cqh; shape-outside: circle(calc(58.4 * var(--u)) at 0 50cqh); }
+  h1 { margin: 0; padding-top: 3.4cqh; font-size: 1.1em; font-weight: 800; height: 10.4cqh; box-sizing: border-box; } .switches { position: absolute; right: 0; top: 3.4cqh; display: flex; gap: 1.2em; font-size: max(.85em, 13px); button:hover { text-decoration: underline; } }
+  .list > div { height: 7.5cqh; } .word { font-size: 4.5cqh; line-height: 4.7cqh; letter-spacing: -.01em; padding: .7cqh 0; } .word::after { content: "\a"; white-space: pre; } .say { line-height: 2.7cqh; font-size: max(min(2.05cqh, 1.62cqw), 13px); visibility: hidden; }
+  .on .say { visibility: visible; } .riding .word { font-weight: 800; } .on .word { color: #d01710; }
   :focus-visible { outline: 3px solid #e3221b; outline-offset: 2px; border-radius: 3px; } .wait { position: absolute; left: 26.8cqw; top: 50cqh; transform: translate(-50%, -50%); margin: 0; }
 }
-@container site (max-aspect-ratio: 1.15) {
-  .fisheye { font-size: 21px; .lens { left: calc(50cqw - 26.1cqh); top: calc(23.5cqh - 26.1cqh); width: 52.2cqh; height: 52.2cqh; }
-    .side { left: 0; right: 0; top: 49.5cqh; padding: 0 20px 30px; overflow-y: auto; overscroll-behavior: contain; -webkit-mask: linear-gradient(transparent, #000 16px); mask: linear-gradient(transparent, #000 16px); } .bulge { display: none; } h1 { padding-top: 16px; } .switches { right: 20px; top: 16px; font-size: 16px; } .list button { padding: 7px 0; margin: 0; display: block; scroll-margin-top: 18px; } .open { font-size: 17px; } .cut { font-size: 3px; } }
+/* too short to wrap a list round the glass, so it stands beside it */
+@container site (min-aspect-ratio: 1.15) and (max-height: 470px) {
+  .fisheye { .bulge { display: none; } .side { left: calc(26.8cqw + 58 * var(--u)); } h1 { font-size: 16px; } .switches { font-size: 14px; }
+    .list { position: absolute; inset: 14cqh 0 15cqh; display: grid; grid: repeat(6, 1fr) / 1.15fr 1fr; grid-auto-flow: column; > div { height: auto; display: flex; align-items: center; } } .word { font-size: min(7.6cqh, 3.4cqw); line-height: 1.1; &::after { content: none; } } .caption { position: absolute; left: 0; right: 0; bottom: 5cqh; margin: 0; } }
 }
-/* a phone on its side: too short to wrap the list round the glass, so it scrolls beside it */
-@container site (min-aspect-ratio: 1.15) and (max-height: 460px) {
-  .fisheye { font-size: 17px; .bulge { display: none; } h1 { padding-top: 14px; } .switches { right: 3cqw; top: 15px; font-size: 14px; } .list button { padding: 4px 0; margin: 0; display: block; scroll-margin-top: 16px; } .open { font-size: 14px; }
-    .side { left: calc(26.8cqw + 58 * var(--u)); right: 0; padding: 0 3cqw 24px 12px; overflow-y: auto; overscroll-behavior: contain; -webkit-mask: linear-gradient(transparent, #000 14px); mask: linear-gradient(transparent, #000 14px); } }
+@container site (max-aspect-ratio: 1.15) {
+  .fisheye { font-size: clamp(16px, 2.3cqh, 20px); .lens { left: calc(50cqw - 26.1cqh); top: calc(23.5cqh - 26.1cqh); width: 52.2cqh; height: 52.2cqh; } .cut { font-size: 3px; }
+    .side { left: 20px; right: 20px; top: 50cqh; } .bulge { display: none; } h1 { padding-top: 12px; font-size: 17px; height: auto; } .switches { top: 12px; font-size: 16px; gap: 16px; }
+    .list { position: absolute; inset: 44px 0 74px; display: grid; grid: repeat(6, 1fr) / 1.15fr 1fr; grid-auto-flow: column; > div { height: auto; display: flex; } } .item { flex: 1; display: flex; align-items: center; } .word { font-size: min(4.4cqh, 7.4cqw); line-height: 1.1; padding: 0; &::after { content: none; } }
+    .caption { position: absolute; left: 0; right: 0; bottom: 22px; margin: 0; min-height: 2.6em; display: flex; align-items: flex-end; } }
 }
 @media (prefers-reduced-motion: reduce) { .fisheye .ring { transition: none; } }
 

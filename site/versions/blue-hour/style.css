@@ -1,53 +1,35 @@
 /* Blue hour. Colours are the film's: its sky, its street lamps, its lit windows. */
 .blue-hour {
-  --night: #10213f; --paper: #cbd8f5; --lamp: #ffb367; color: #fff;
-  font: 500 clamp(14px, 2.15cqh, 20px)/1.32 "Radio Canada Big Variable", "Avenir Next", "Segoe UI", sans-serif;
-  h1 { position: absolute; left: 3cqw; top: 3.6cqh; margin: 0; font-size: clamp(19px, 3.1cqh, 30px); font-weight: 600; letter-spacing: -.01em; }
+  --paper: #cbd8f5; --lamp: #ffb367; color: #fff;
+  font: 500 clamp(14px, 2.05cqh, 20px)/1.25 "Radio Canada Big Variable", "Avenir Next", "Segoe UI", sans-serif;
+  h1 { position: absolute; left: 3cqw; top: 3.6cqh; margin: 0; font-size: clamp(19px, 3.1cqh, 30px); line-height: 1.3; font-weight: 600; letter-spacing: -.01em; }
   button { all: unset; box-sizing: border-box; cursor: pointer; }
   .switches { position: absolute; right: 3cqw; top: 4cqh; display: flex; gap: 1.4em; button { padding: .35em 0; opacity: .8; } button:hover, button[aria-pressed="true"] { opacity: 1; } }
 
   /* a little more night behind the names, whatever's passing */
-  &::before { content: ""; position: absolute; inset: 0; background: radial-gradient(38cqw 62cqh at 66cqw 44cqh, rgb(15 32 66 / .52), transparent 72%); }
+  &::before { content: ""; position: absolute; inset: 0; background: radial-gradient(34cqw 74cqh at 72cqw 48cqh, rgb(15 32 66 / .58), transparent 74%); }
 
-  /* the credits: parts to the left of the line, names to the right of it. The street lamps passing overhead light them too */
-  .credits { position: absolute; left: 40cqw; right: 3cqw; top: 9.6cqh; color: transparent;
-    background: radial-gradient(46cqh 80cqh at var(--a, -400px) -8cqh, #ffb469, transparent 72%), radial-gradient(46cqh 80cqh at var(--b, -400px) -8cqh, #ffb469, transparent 72%), var(--paper); -webkit-background-clip: text; background-clip: text;
-    section + section { margin-top: 2.3cqh; } ul { list-style: none; margin: 0; padding: 0; }
-    h2 { margin: 0 0 .1em 44%; font: inherit; font-weight: 400; color: rgb(24 50 100 / .28); }
-    li button { display: grid; grid-template-columns: 44% 1fr; width: 100%; padding: .1em 0; }
-    .part { text-align: right; padding-right: 1.3em; font-weight: 400; color: rgb(24 50 100 / .22); } .name { font-weight: 600; }
-    button:hover :is(.part, .name) { color: #fff; } button[aria-pressed="true"] .name { color: #fff; } button[aria-pressed="true"] .part { color: var(--lamp); }
-    button:focus-visible { outline: 2px solid #fff; outline-offset: -1px; border-radius: 4px; } }
-
-  /* subtitles */
-  .say { position: absolute; left: 33.2cqw; right: 3cqw; bottom: 3.6cqh; margin: 0 auto; max-width: 34em; min-height: 3.9em; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; text-wrap: balance; font-size: clamp(16px, 2.45cqh, 23px); line-height: 1.3; text-shadow: 0 0 2px #000, 0 1px 3px rgb(0 0 0 / .9), 0 0 18px rgb(8 10 20 / .65); }
-  .go { display: flex; justify-content: center; gap: 1.3em; margin-top: .3em; } a { color: #fff; font-weight: 700; text-decoration-thickness: 2px; text-underline-offset: .2em; } a:hover { color: var(--lamp); }
-  .say.new { animation: said .35s; }
+  /* the names. The street lamps passing overhead light them too */
+  .list { position: absolute; left: 61cqw; right: 3cqw; top: 10cqh; bottom: 5.5cqh; display: grid; grid-auto-rows: 1fr; justify-items: start; color: transparent;
+    background: radial-gradient(46cqh 80cqh at var(--a, -400px) -8cqh, #ffb469, transparent 72%), radial-gradient(46cqh 80cqh at var(--b, -400px) -8cqh, #ffb469, transparent 72%), var(--paper); -webkit-background-clip: text; background-clip: text; }
+  .word { display: block; font-size: min(4.7cqh, 4.4cqw); line-height: 1.02; font-weight: 600; letter-spacing: -.018em; } .item { padding-right: 1.2em; }
+  .say { display: block; white-space: nowrap; color: #fff; visibility: hidden; } .on .say { visibility: visible; }
+  .item.on .word { color: #fff; } .item.riding .word { color: var(--lamp); } a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 4px; }
   .wait { position: absolute; left: 3cqw; bottom: 4cqh; margin: 0; }
 }
-@keyframes said { from { opacity: 0; } }
-
-/* a short window: two columns, as they do when there are a lot of names */
-@container site (min-aspect-ratio: 1.15) and (max-height: 660px) {
-  .blue-hour {
-    &::before { background: radial-gradient(48cqw 74cqh at 66cqw 42cqh, rgb(15 32 66 / .55), transparent 74%); }
-    .credits { left: 35cqw; right: 2cqw; top: max(38px, 10cqh); display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 2.3cqh 1cqw; font-size: clamp(13px, min(3cqh, 1.55cqw), 17px);
-      section + section { margin: 0; } section:nth-child(2) { grid-area: 1 / 2 / 3; } h2 { margin-left: 10.9em; } li button { grid-template-columns: 10.9em 1fr; } .part { padding-right: 1em; } }
-    .say { font-size: clamp(15px, 2.9cqh, 19px); } }
+/* too short for one column */
+@container site (min-aspect-ratio: 1.15) and (max-height: 470px) {
+  .blue-hour { .list { left: 46cqw; top: 13cqh; bottom: 15cqh; grid: repeat(6, 1fr) / 1fr 1fr; grid-auto-flow: column; } .word { font-size: min(7.4cqh, 3.6cqw); } .caption { position: absolute; left: 46cqw; right: 3cqw; bottom: 5cqh; margin: 0; text-shadow: 0 0 2px #000, 0 1px 3px rgb(0 0 0 / .9); }
+    &::before { background: radial-gradient(44cqw 90cqh at 70cqw 48cqh, rgb(15 32 66 / .6), transparent 74%); } }
 }
-@container site (min-aspect-ratio: 1.15) and (max-height: 400px) { .blue-hour { .credits { top: 38px; h2 { display: none; } } .say { display: block; bottom: 9px; max-width: none; min-height: 0; font-size: 14px; } .go { display: inline-flex; margin: 0 0 0 .8em; } } }
-@container site (min-aspect-ratio: 1.15) and (max-height: 660px) and (max-width: 800px) { .blue-hour .credits { left: 46cqw; font-size: clamp(13px, 3.6cqh, 16px); .part { display: none; } h2 { margin-left: 0; } li button { grid-template-columns: 1fr; } } }
-
-/* on a phone he has the top of the screen; the credits run underneath, over the road */
+/* on a phone he has the top of the screen, and the names run underneath, over the road */
 @container site (max-aspect-ratio: 1.15) {
-  .blue-hour { font-size: 16px;
-    h1 { left: 20px; top: 14px; font-size: 20px; } .switches { right: 20px; top: 12px; gap: 16px; button { padding: 6px 0; } }
-    .credits { left: 0; right: 0; top: 43cqh; bottom: 0; padding: 22px 20px 190px; scroll-padding: 44px 0 168px; overflow-y: auto; overscroll-behavior: contain; background: none; -webkit-background-clip: border-box; color: #fff; -webkit-mask: linear-gradient(transparent, #000 34px); mask: linear-gradient(transparent, #000 34px);
-      h2 { color: rgb(255 255 255 / .62); } .part { color: rgb(255 255 255 / .66); } li button { padding: 8px 0; } }
-    &::before { content: ""; position: absolute; inset: 38cqh 0 0; background: linear-gradient(transparent, rgb(14 20 38 / .82) 16%, rgb(14 20 38 / .9)); }
-    .say { left: 0; right: 0; bottom: 0; max-width: none; padding: 34px 20px 18px; min-height: 0; background: linear-gradient(transparent, #0e1426 26px); font-size: 16px; } }
+  .blue-hour { font-size: clamp(16px, 2.3cqh, 20px);
+    h1 { left: 20px; top: 14px; font-size: 20px; } .switches { right: 20px; top: 12px; gap: 16px; font-size: 16px; button { padding: 6px 0; } }
+    &::before { inset: 38cqh 0 0; background: linear-gradient(transparent, rgb(14 20 38 / .82) 16%, rgb(14 20 38 / .92)); }
+    .list { left: 20px; right: 20px; top: 45cqh; bottom: 82px; grid: repeat(6, 1fr) / 1.15fr 1fr; grid-auto-flow: column; } .item { display: flex; align-items: center; width: 100%; } .word { font-size: min(4.7cqh, 7.6cqw); }
+    .caption { position: absolute; left: 20px; right: 20px; bottom: 26px; margin: 0; min-height: 2.5em; display: flex; align-items: flex-end; } }
 }
 @container site (max-width: 350px) { .blue-hour { h1 { font-size: 17px; } .switches { font-size: 14px; gap: 12px; } } }
-@media (prefers-reduced-motion: reduce) { .blue-hour .say.new { animation: none; } }
 
 #site[data-look="blue-hour"] { background: linear-gradient(#2a5c98, #213e6f 55%, #14233f); }

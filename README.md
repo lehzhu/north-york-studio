@@ -1,6 +1,6 @@
 # North York Studio
 
-The homepage is a skater who never stops. He rolls down the left of the screen through an endless North York; pick one of the projects on the right and he does a trick, on that project's own board.
+The homepage is a skater who never stops. He rolls down the left of the screen through an endless North York, doing the same trick over and over as cones, rails and ramps keep coming, like a platform game. Point at a project on the right and he changes trick, on that project's own board, and a line under its name says what it is. Click it and it opens.
 
 He isn't animated by hand. Every push, flip and grind was performed in [North York Skate](https://skate.parallai.com) by its physics, written down sixty times a second, and is played back here. So a first visit downloads under 2 MB, with no physics engine in it. The film it replaces was 135 MB.
 
@@ -19,12 +19,20 @@ Once one is chosen, delete the other folders in `site/versions/`, the bar in `si
 
 ## Where things are
 
-- `site/content.js`: every project and personal detail, its link and its trick. All four directions read this one list, and the build writes it into the HTML too, for search engines and anyone without JavaScript
-- `site/engine/`: the skater, the parallax, the sound, the deck drawings, and pieces of scenery
+- `site/content.js`: every project: its one word, its one line, its link and its trick. All four directions read this one list, and the build writes it into the HTML too, for search engines and anyone without JavaScript
+- `site/engine/`: the skater and his course (`rider.js`), the parallax, the sound, the deck drawings, and pieces of scenery
 - `site/versions/`: each direction's world (`world.js`), page (`index.js`) and look (`style.css`)
 - `public/skate/`: the baked skater and takes, and pictures cut from the drone film
 - `archive/drone/`: the previous homepage, whole, with how to bring it back
 - `src/index.js`: the Worker. `northyorkstudio.com` → `home.html`, `terry.northyorkstudio.com` → `index.html`; HTTP and `www` redirect to `https://northyorkstudio.com`
+
+## How the loop works
+
+He does the trick, pushes once to get the speed back, and does it again, for as long as the page is open. Every take starts and ends in the same stance, so any one can follow any other. At the start of each trick `rider.js` works out how far away the next three are and stands a ramp, a rail or a cone at each, so it reaches him exactly when he needs it.
+
+On a touch screen there's nothing to hover with, so he goes through the projects by himself, twice round each. A tap opens one.
+
+The loop also runs for people whose computers ask for reduced motion, because without it there's no page. Pause is always on screen.
 
 ## Commands
 

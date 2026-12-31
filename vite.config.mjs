@@ -1,15 +1,11 @@
 import { cpSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
-import { GAMES, ME, PROJECTS } from "./site/content.js";
+import { ITEMS } from "./site/content.js";
 
 // The homepage is built by script. Without it (a search engine, a link preview, a blocked bundle) you still get the whole list:
 // it's written into the HTML here, from the same content.
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-const group = (title, list) => `<h2>${title}</h2>
-        <ul>${list.map((q) => `
-          <li><a href="${esc(q.go[1])}">${esc(q.name)}</a>: ${esc(q.say)}${(q.more ?? []).map(([text, href]) => ` <a href="${esc(href)}">${esc(text)}</a>`).join("")}</li>`).join("")}
-        </ul>`;
 const plain = {
   name: "nys-plain",
   transformIndexHtml(html, { filename }) {
@@ -19,9 +15,9 @@ const plain = {
       <style>html, body { height: auto; overflow: auto; } #site { display: none; } .plain { max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem; color: #dfe8fb; font: 1.0625rem/1.55 system-ui, sans-serif; } .plain li { margin: .5rem 0; } .plain a { color: #ffb367; }</style>
       <div class="plain">
         <h1>North York Studio</h1>
-        ${group("Games", GAMES)}
-        ${group("Projects", PROJECTS)}
-        ${group("Leon Zhu", ME)}
+        <ul>${ITEMS.map((q) => `
+          <li><a href="${esc(q.href)}">${esc(q.word)}</a> ${esc(q.say)}</li>`).join("")}
+        </ul>
       </div>
     </noscript>`);
   }
@@ -34,7 +30,7 @@ const preview = {
   transformIndexHtml(html) {
     return html
       .replace("<title>North York Studio</title>", `<title>North York Studio directions</title>
-    <meta name="claude:search" content="Four working versions of a studio homepage to compare: a skateboarder rides through an endless city while you pick projects from a list, and each pick makes him do a different trick. Blue hour is a night street with film credits, Plaza a strip mall with a pylon sign, Deck wall a skate shop in flat print colours, Fisheye a round lens on white. A bar at the top, or keys 1 to 4, switches between them.">`)
+    <meta name="claude:search" content="Four working versions of a studio homepage to compare: a skateboarder rides an endless city, doing the same trick over and over while cones, rails and ramps keep arriving like a platform game. Point at a project and he changes trick; click it and it opens. Blue hour is a night street, Plaza a strip mall with a big sign, Deck wall a skate shop in flat print colours, Fisheye a round lens on white. A bar at the top, or keys 1 to 4, switches between them.">`)
       .replace(/\n\s*<link rel="canonical"[^>]*>|\n\s*<meta property="og:[^>]*>|\n\s*<meta name="twitter:[^>]*>/g, "");
   },
   closeBundle() {

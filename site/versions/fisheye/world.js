@@ -1,7 +1,7 @@
 // Fisheye: how skate videos have always been shot. Someone rolls alongside with a camera held at knee height and a lens that sees
 // nearly everything. The picture is drawn wide, then bent into the circle such a lens throws.
 import * as THREE from 'three';
-import { belt, blotches, cards, contact, dice, image, painted, pick, speckle, TREE, treeSize, wedge } from '../../engine/kit.js';
+import { belt, blotches, cards, cone, contact, dice, image, painted, pick, speckle, TREE, treeSize, wedge } from '../../engine/kit.js';
 import { skyDome, towers } from '../../engine/city.js';
 
 const HALF = 61; // degrees from the middle of the picture to its edge
@@ -33,22 +33,22 @@ export async function fisheye(base) {
   const shade = contact(0.5); scene.add(shade);
 
   const slab = new THREE.MeshStandardMaterial({ map: stone, color: '#fff9ee', roughness: 0.85 }), bar = new THREE.MeshStandardMaterial({ color: '#d9362b', roughness: 0.4, metalness: 0.2 }), ply = new THREE.MeshStandardMaterial({ color: '#d9ac72', roughness: 0.7 });
-  const props = (name, take) => { const g = new THREE.Group(), put = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; g.add(m); }; if (take.ramp) g.add(wedge(take.ramp, 1.2, ply)); else { const { from, to, y } = take.rail, L = to - from; if (name === 'fifty') { put(new THREE.BoxGeometry(L, y - 0.02, 0.6).translate(L / 2, (y - 0.02) / 2, -0.26), slab); put(new THREE.BoxGeometry(L, 0.05, 0.05).translate(L / 2, y - 0.03, 0.03), bar); } else { put(new THREE.CylinderGeometry(0.028, 0.028, L, 14).rotateZ(Math.PI / 2).translate(L / 2, y - 0.028, 0), bar); for (const x of [0.35, L / 2, L - 0.35]) put(new THREE.CylinderGeometry(0.022, 0.022, y, 10).translate(x, y / 2, 0), bar); } } return g; };
+  const props = (name, take) => { const g = new THREE.Group(), put = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; g.add(m); }; if (take.ramp) g.add(wedge(take.ramp, 1.2, ply)); else if (!take.rail) return cone(); else { const { from, to, y } = take.rail, L = to - from; if (name === 'fifty') { put(new THREE.BoxGeometry(L, y - 0.02, 0.6).translate(L / 2, (y - 0.02) / 2, -0.26), slab); put(new THREE.BoxGeometry(L, 0.05, 0.05).translate(L / 2, y - 0.03, 0.03), bar); } else { put(new THREE.CylinderGeometry(0.028, 0.028, L, 14).rotateZ(Math.PI / 2).translate(L / 2, y - 0.028, 0), bar); for (const x of [0.35, L / 2, L - 0.35]) put(new THREE.CylinderGeometry(0.022, 0.022, y, 10).translate(x, y / 2, 0), bar); } } return g; };
 
   // ---- the lens
   const wide = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: 4 }), lens = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { picture: { value: wide.texture }, middle: { value: new THREE.Vector2() }, radius: { value: 1 }, half: { value: THREE.MathUtils.degToRad(HALF) } }, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `uniform sampler2D picture; uniform vec2 middle; uniform float radius, half_; void main() { vec2 p = (gl_FragCoord.xy - middle) / radius; float r = length(p), edge = 1.0 - smoothstep(1.0 - 1.5 / radius, 1.0, r); if (edge <= 0.0) discard; vec2 n = p / max(r, 1e-4); vec3 c; for (int i = 0; i < 3; i++) { float q = r * (1.0 + (float(i) - 1.0) * 0.007 * r * r), s = tan(min(q, 0.999) * half_) / tan(half_); c[i] = texture2D(picture, 0.5 + 0.5 * n * s)[i]; } c *= 1.0 - smoothstep(0.8, 1.0, r) * 0.92; gl_FragColor = vec4(c, edge);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }`.replaceAll('half_', 'halfway'), transparent: true }); lens.uniforms.halfway = lens.uniforms.half; delete lens.uniforms.half;
   const plate = new THREE.Scene(), one = new THREE.Camera(); plate.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lens));
 
-  let rise = 0, close2 = 0; const eye = new THREE.Vector3(), look = new THREE.Vector3(), dots = new THREE.Vector2(), hand = (t) => Math.sin(t) * 0.5 + Math.sin(t * 2.17 + 1.3) * 0.3 + Math.sin(t * 4.73 + 0.7) * 0.2;
+  let rise = 0; const eye = new THREE.Vector3(), look = new THREE.Vector3(), dots = new THREE.Vector2(), hand = (t) => Math.sin(t) * 0.5 + Math.sin(t * 2.17 + 1.3) * 0.3 + Math.sin(t * 4.73 + 0.7) * 0.2;
   return {
-    scene, camera, exposure: 0.92, props, tee: '#e23a24', slow: 0.42, page: null, at: { x: 0.27, y: 0.5, r: 0.45 },
+    scene, camera, exposure: 0.92, props, tee: '#e23a24', page: null, at: { x: 0.27, y: 0.5, r: 0.45 },
     size(w, h) { this.at = w / h > 1.15 ? { x: 0.268, y: 0.5, r: Math.min(0.445, (0.3 * w) / h) } : { x: 0.5, y: 0.235, r: 0.215 }; camera.aspect = 1; },
     frame({ dt, far: d, time, rider, x, y }) {
       gone.value = d; stone.offset.x = (d / 260) * 60; tar.offset.x = d / 4.33; yellow.offset.x = d / 5.9; lawn.offset.x = d / 11.7; for (const b of [city, far, posts, bits]) b.move(d); trees.userData.move(d); sky.userData.drift(time * 0.0009);
-      const h = rider.height, n = rider.now, busy = n.trick && !n.landed ? 1 : 0; shade.userData.under(h); rise += (h - rise) * (1 - Math.exp(-dt * 7)); close2 += (busy - close2) * (1 - Math.exp(-dt * 2.4));
+      const h = rider.height; shade.userData.under(h); rise += (h - rise) * (1 - Math.exp(-dt * 7));
       // he's filmed from a board rolling just ahead. The cursor swings the camera round him
-      eye.set(0.62 - close2 * 0.2 + x * 0.6 + hand(time * 0.9) * 0.025, 0.46 - close2 * 0.1 + rise * 0.34 - y * 0.18 + hand(time * 1.3 + 4) * 0.018, 1.36 - close2 * 0.14); look.set(-0.06 + x * 0.1, 0.74 + rise * 0.6 - y * 0.05, 0);
+      eye.set(0.5 + x * 0.6 + hand(time * 0.9) * 0.025, 0.4 + rise * 0.34 - y * 0.18 + hand(time * 1.3 + 4) * 0.018, 1.28); look.set(-0.06 + x * 0.1, 0.74 + rise * 0.6 - y * 0.05, 0);
       camera.position.copy(eye); camera.up.set(Math.sin(hand(time * 0.7) * 0.02), 1, 0); camera.lookAt(look); camera.rotateZ(-0.05 - x * 0.03);
       sky.position.copy(eye);
     },

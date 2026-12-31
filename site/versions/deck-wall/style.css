@@ -1,45 +1,36 @@
 /* Deck wall. No colours of its own: they come from the board he's on. */
 .deck-wall {
-  color: var(--on-sky); font: 500 clamp(13px, 1.85cqh, 17px)/1.4 "Archivo Variable", "Helvetica Neue", Arial, sans-serif; transition: color .3s;
-  h1, h2 { font-stretch: 125%; font-weight: 900; letter-spacing: -.015em; margin: 0; }
-  h1 { position: absolute; left: 3cqw; top: 3.4cqh; font-size: clamp(15px, 2.3cqh, 22px); }
-  button { all: unset; box-sizing: border-box; cursor: pointer; } a { color: inherit; }
+  color: var(--on-sky); font: 500 clamp(13px, 1.9cqh, 18px)/1.35 "Archivo Variable", "Helvetica Neue", Arial, sans-serif; transition: color .3s;
+  h1 { position: absolute; left: 3cqw; top: 3.6cqh; margin: 0; max-width: 6em; font-size: min(6.4cqh, 3.9cqw); line-height: .94; font-stretch: 125%; font-weight: 900; letter-spacing: -.025em; }
+  button { all: unset; box-sizing: border-box; cursor: pointer; }
   .switches { position: absolute; right: 3cqw; top: 3.4cqh; display: flex; gap: 1.4em; font-weight: 600; button:hover { text-decoration: underline; text-underline-offset: .25em; } }
 
-  .say { position: absolute; left: 3cqw; top: 9cqh; width: 33cqw; h2 { font-size: clamp(28px, 5.6cqh, 58px); line-height: .98; text-wrap: balance; } p { margin: .8em 0 0; max-width: 30em; font-size: clamp(14px, 2.05cqh, 19px); }
-    .go { display: flex; flex-wrap: wrap; gap: .6em; } .go a { padding: .5em .95em; text-decoration: none; font-weight: 700; border: 2px solid; } .go a:first-child { background: var(--ink2); color: var(--on-hot); border-color: var(--ink2); } .go a:hover { background: var(--on-sky); color: var(--ink0); border-color: var(--on-sky); } }
-
-  /* two rails, seven boards on each */
-  .wall { position: absolute; left: 41cqw; right: 3cqw; top: 9.4cqh; } .rack { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; } .rack + .rack { margin-top: 1.4cqh; }
-  .hook { display: grid; justify-items: center; align-content: start; gap: .5em; width: 100%; text-align: center; }
-  .deck { position: relative; height: 34.5cqh; aspect-ratio: 1 / 4; transition: transform .22s cubic-bezier(.3,1.6,.6,1); transform-origin: 50% 12%; canvas { width: 100%; height: 100%; display: block; filter: drop-shadow(.55cqh .7cqh 0 rgb(0 0 0 / .22)); } }
-  .hook:hover .deck { transform: rotate(-4deg) scale(1.04); } .hook:active .deck { transform: scale(.97); }
-  .name { font-weight: 700; line-height: 1.1; padding: .3em .55em .34em; background: var(--ink3); color: var(--on-road); white-space: nowrap; font-size: .92em; }
-  /* he's got it: only the outline and the pegs are left */
-  .gone .deck { transform: none; } .gone canvas { visibility: hidden; } .gone .deck::before { content: ""; position: absolute; inset: 0; border: 2.5px dashed; border-radius: 99cqh; opacity: .55; } .gone .name { background: var(--ink2); color: var(--on-hot); }
-  button:focus-visible { outline: 3px solid var(--on-sky); outline-offset: 4px; } .slap:focus-visible { outline-color: var(--on-road); } a:focus-visible { outline: 3px solid var(--on-sky); outline-offset: 3px; }
-
-  /* the rest of him is stickers */
-  .slaps { position: absolute; right: 3cqw; bottom: 2.2cqh; display: flex; gap: 1cqw; } .slap { padding: .42em .8em; font-weight: 800; font-stretch: 110%; background: #fff; color: #16161a; border: .24em solid #fff; border-radius: .5em; box-shadow: .15em .2em 0 rgb(0 0 0 / .3); transition: transform .15s; }
-  .slap:nth-child(1) { background: #d8232a; color: #fff; rotate: -2deg; } .slap:nth-child(2) { background: #ffc52e; rotate: 1.6deg; border-radius: 9em; } .slap:nth-child(3) { background: #1f5fa8; color: #fff; rotate: -1.2deg; } .slap:nth-child(4) { rotate: 2.2deg; } .slap:hover, .slap[aria-pressed="true"] { transform: scale(1.08) rotate(-2deg); }
-  .flying { position: absolute; z-index: 5; pointer-events: none; } .wait { position: absolute; left: 3cqw; bottom: 3cqh; margin: 0; color: var(--on-road); }
+  /* one rail, eleven boards */
+  .wall { position: absolute; left: 34cqw; right: 3cqw; top: 10.5cqh; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); }
+  .item { position: relative; display: flex; flex-direction: column; align-items: center; gap: .6em; padding-bottom: .5em; }
+  .deck { position: relative; height: min(35cqh, 18.8cqw); aspect-ratio: 1 / 4; transition: transform .2s cubic-bezier(.3,1.6,.6,1); transform-origin: 50% 8%; canvas { width: 100%; height: 100%; display: block; filter: drop-shadow(.55cqh .7cqh 0 rgb(0 0 0 / .22)); } }
+  .on .deck { transform: rotate(-5deg) scale(1.05); }
+  .word { font-weight: 800; line-height: 1.1; padding: .3em .5em .34em; background: var(--ink3); color: var(--on-road); white-space: nowrap; font-size: max(.9em, 12px); }
+  .riding .word, .on .word { background: var(--ink2); color: var(--on-hot); }
+  /* what it is, on a second tag under the first: it runs to the right from the first six, to the left from the rest */
+  .item .say { position: absolute; top: 100%; left: 0; z-index: 2; white-space: nowrap; padding: .4em .7em .46em; background: var(--ink3); color: var(--on-road); font-size: 1.08em; font-weight: 600; visibility: hidden; } .item:nth-child(n + 7) .say { left: auto; right: 0; } .item.on .say { visibility: visible; }
+  /* he's got it: only the outline's left */
+  .gone .deck { transform: none; } .gone canvas { visibility: hidden; } .gone .deck::before { content: ""; position: absolute; inset: 0; border: 2.5px dashed; border-radius: 99cqh; opacity: .55; }
+  :focus-visible { outline: 3px solid var(--on-sky); outline-offset: 3px; }
+  .flying { position: absolute; z-index: 5; pointer-events: none; } .wait { position: absolute; left: 3cqw; bottom: 3cqh; margin: 0; color: var(--on-road); } .caption { color: var(--on-road); font-weight: 600; margin: 0; }
 }
-@container site (max-width: 1240px) { .deck-wall { .name { white-space: normal; text-wrap: balance; max-width: 100%; box-sizing: border-box; padding-inline: .3em; font-size: max(.84em, min(12px, 1.33cqw)); overflow-wrap: anywhere; } .deck { height: 32.5cqh; } } }
+/* narrower or shorter: two rails, and one tag for all of them at the bottom */
+@container site (max-width: 1080px) or (max-height: 470px) {
+  .deck-wall { .wall { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 1.6cqh; } .item { gap: 6px; padding-bottom: 0; } .deck { height: min(29cqh, 34cqw); } .item .say { display: none; } .caption { display: block; position: absolute; left: 34cqw; bottom: 3cqh; font-size: 1.1em; padding: .35em .7em .42em; background: var(--ink3); } .caption:empty { display: none; } }
+}
+@container site (min-aspect-ratio: 1.15) and (max-height: 470px) { .deck-wall { .wall { top: 12cqh; row-gap: 1cqh; } .deck { height: 27cqh; } .item { gap: 4px; } .word { font-size: 12px; } .caption { bottom: 2.6cqh; } } }
 @container site (max-aspect-ratio: 1.15) {
-  .deck-wall { font-size: 14px;
-    h1, .switches { background: var(--ink3); color: var(--on-road); } h1 { left: 0; top: 14px; font-size: 16px; padding: 7px 12px 7px 18px; } .switches { right: 0; top: 14px; gap: 14px; padding: 5px 18px 5px 12px; } .say { left: 18px; right: 18px; top: 38.5cqh; width: auto; color: var(--on-road); h2 { font-size: 25px; } p { font-size: 15px; margin-top: 6px; line-height: 1.32; } .go { margin-top: 9px; } .go a:hover { background: var(--ink2); color: var(--on-hot); border-color: var(--ink2); } }
-    /* the wall slides sideways under your thumb */
-    .wall { left: 0; right: 0; top: auto; bottom: 60px; display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity; padding: 8px 18px; scrollbar-width: none; } .rack, .rack + .rack { display: flex; gap: 14px; margin: 0; } .hook { width: auto; min-width: 62px; flex: none; scroll-snap-align: center; } .deck { height: min(23.5cqh, 100cqh - 524px); } .gone .deck::before { border-color: var(--on-road); } .name { font-size: 12.5px; white-space: nowrap; max-width: none; }
-    .slaps { left: 0; right: 0; bottom: 14px; padding: 0 18px; gap: 8px; overflow-x: auto; scrollbar-width: none; } .slap { flex: none; } .wait { display: none; } }
+  .deck-wall { font-size: clamp(15px, 2.1cqh, 18px);
+    h1, .switches { background: var(--ink3); color: var(--on-road); } h1 { left: 0; top: 14px; max-width: none; font-size: 16px; line-height: 1.4; letter-spacing: -.015em; padding: 7px 12px 7px 18px; } .switches { right: 0; top: 14px; gap: 14px; padding: 5px 18px 5px 12px; font-size: 14px; line-height: 1.5; }
+    .wall { left: 12px; right: 12px; top: 39cqh; row-gap: 1.8cqh; } .deck { height: min(18cqh, 52cqw); } .word { font-size: clamp(11px, 3cqw, 15px); font-stretch: 100%; padding: .25em .35em .3em; } .gone .deck::before { border-color: var(--on-road); }
+    .caption { left: 18px; right: 18px; bottom: 20px; font-size: 1em; padding: 0; background: none; } }
 }
-@container site (max-aspect-ratio: 1.15) and (max-height: 620px) { .deck-wall { .say { top: 37cqh; h2 { font-size: 22px; } p { font-size: 14px; margin-top: 4px; } .go { margin-top: 7px; } .go a { padding: .4em .85em; } } .wall { bottom: 54px; padding-block: 6px; } .deck { height: 17cqh; } .slaps { bottom: 11px; } } }
 @container site (max-width: 350px) { .deck-wall { h1 { font-size: 13.5px; padding-inline: 14px 9px; } .switches { font-size: 13px; gap: 10px; padding-inline: 9px 14px; } } }
-/* a phone on its side: one rail, and it slides */
-@container site (min-aspect-ratio: 1.15) and (max-height: 430px) {
-  .deck-wall { .say { width: 34cqw; h2 { font-size: 23px; } p { font-size: 13px; margin-top: .5em; line-height: 1.34; } }
-    .wall { left: 39cqw; right: 0; top: 13cqh; display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity; padding: 6px 3cqw 6px 26px; scrollbar-width: none; -webkit-mask: linear-gradient(90deg, transparent, #000 26px); mask: linear-gradient(90deg, transparent, #000 26px); } .rack, .rack + .rack { display: flex; gap: 14px; margin: 0; }
-    .hook { width: auto; min-width: 58px; flex: none; scroll-snap-align: center; } .deck { height: 51cqh; } .name { font-size: 12px; white-space: nowrap; max-width: none; padding-inline: .55em; } }
-}
 @media (prefers-reduced-motion: reduce) { .deck-wall * { transition: none !important; } }
 
 #site[data-look="deck-wall"] { background: var(--ink0, #2f6f73); } .flat .deck-wall { background: linear-gradient(var(--ink0) 80%, var(--ink3) 0); }

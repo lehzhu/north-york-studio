@@ -44,3 +44,8 @@ export function wedge({ long, high }, wide, mat) {
   const w = wide / 2, L = long, h = high, g = new THREE.BufferGeometry(), q = [[0, 0, w], [L, 0, w], [L, h, w], [0, 0, -w], [L, 0, -w], [L, h, -w]], tri = [[0, 1, 2], [3, 5, 4], [0, 2, 5], [0, 5, 3], [1, 4, 5], [1, 5, 2]], uv = [[0, 0], [L, 0], [L, h]];
   g.setAttribute('position', new THREE.Float32BufferAttribute(tri.flatMap((t) => t.flatMap((i) => q[i])), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(tri.flatMap((t, k) => t.flatMap((i) => (k < 2 ? uv[i % 3] : [q[i][0] + q[i][1], q[i][2]]))), 2)); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; return m;
 }
+// a traffic cone to flip over: low enough to clear, bright enough to see coming
+export function cone({ body = '#ff6a1f', band = '#f4f1ea', foot = '#23262b' } = {}) {
+  const g = new THREE.Group(), add = (geo, color) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.55 })); m.castShadow = m.receiveShadow = true; g.add(m); };
+  add(new THREE.BoxGeometry(0.3, 0.025, 0.3).translate(0, 0.0125, 0), foot); add(new THREE.CylinderGeometry(0.022, 0.108, 0.33, 28).translate(0, 0.19, 0), body); add(new THREE.CylinderGeometry(0.0525, 0.0785, 0.1, 28).translate(0, 0.2, 0), band); return g;
+}
