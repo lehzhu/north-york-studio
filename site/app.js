@@ -8,11 +8,12 @@ export function createApp({ base, canvas, music, smooth }) { // smooth: whether 
   const listeners = new Set(), lean = parallax(), audio = sound(music), air = toronto(new URL('weather.json', base).href), touch = matchMedia('(hover: none)'); let stage = null, rider = null, pointed = null, picked = null, soon = 0, ready = null, brush = 0; // the stage and the rider come later: three.js is most of the download, and the page doesn't wait for it
   const tell = (what, data) => { for (const f of listeners) f(what, data); };
   const app = {
-    base, canvas, audio, lean, air, held: false, open: () => false, get pointed() { return pointed; }, get picked() { return picked; }, get stage() { return stage; }, get rider() { return rider; }, get paused() { return !!stage?.paused; },
+    base, canvas, audio, lean, air, held: false, open: () => false, near() {}, // near: someone's going for a name. Both are inside.js's to fill in
+    get pointed() { return pointed; }, get picked() { return picked; }, get stage() { return stage; }, get rider() { return rider; }, get paused() { return !!stage?.paused; },
     listen(f) { listeners.add(f); },
     // The mouse is on something, or has just left it. The name answers at once. He changes trick if you stay a moment, so crossing
     // the list on your way somewhere doesn't set him off, and he keeps at it after you've gone
-    point(id) { const item = byId[id] ?? null; if (item === pointed) return; pointed = item; tell('point', item); clearTimeout(soon); if (item && item !== picked) soon = setTimeout(() => app.pick(id), 80); },
+    point(id) { const item = byId[id] ?? null; if (item === pointed) return; pointed = item; tell('point', item); if (item) app.near(); clearTimeout(soon); if (item && item !== picked) soon = setTimeout(() => app.pick(id), 80); },
     pick(id, how) { const item = byId[id]; if (!item) return; picked = item; tell('pick', item); if (stage?.still) app.paint(); else rider?.loop(item.trick, how); },
     pause(want = !(stage?.paused || stage?.still)) { if (!stage) return; if (stage.still) { if (want) return; stage.sure = true; app.limit('light'); stage.crisp(false); } stage.paused = want; tell('pause', want); }, // pressing play on a picture sets it going, whatever the machine makes of it
     // The menu's open, so nobody's watching him: he waits
@@ -75,7 +76,7 @@ function outside(app, make, show) {
   const place = () => { menu.style.translate = ''; const q = menu.firstChild.getBoundingClientRect(), m = 12; menu.style.translate = `${Math.max(m - q.left, Math.min(0, innerWidth - m - q.right))}px ${Math.min(0, innerHeight - m - q.bottom)}px`; }; // all of it on screen, in any window
   const mark = () => { const d = draft ?? as(); live.setAttribute('aria-pressed', !d.time && !d.sky); for (const [list, on] of [[times, d.time], [skies, d.sky]]) for (const b of list) b.setAttribute('aria-pressed', b.textContent === on); save.disabled = !draft || busy; };
   function choose(what, n) { if (busy) return; const d = draft ?? as(); draft = what === 'live' ? { time: null, sky: null } : { ...d, [what]: d[what] === n ? null : n }; if (draft.time === air.time && draft.sky === air.sky) draft = null; mark(); }
-  function open(on) { clearTimeout(bye); if (busy || on === isOpen()) return; clearTimeout(soon); draft = null; if (on) { place(); soon = setTimeout(() => app.rest(true), 150); } else app.rest(false); put(on); mark(); } // passing over it doesn't stop him
+  function open(on) { clearTimeout(bye); if (busy || on === isOpen()) return; clearTimeout(soon); draft = null; if (on) soon = setTimeout(() => app.rest(true), 150); else app.rest(false); put(on); if (on) place(); mark(); } // passing over it doesn't stop him
   async function keep() {
     if (!draft || busy) return; clearTimeout(soon); busy = true; mark(); save.classList.add('loading'); save.setAttribute('aria-label', 'Loading'); const lift = await app.weather(draft);
     save.classList.remove('loading'); save.removeAttribute('aria-label'); busy = false; draft = null; put(false); mark(); if (document.activeElement === document.body || box.contains(document.activeElement)) sign.focus({ preventScroll: true }); await lift(); if (!isOpen()) app.rest(false);

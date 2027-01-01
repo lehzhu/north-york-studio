@@ -108,6 +108,24 @@ async function whichOpen(context) {
   return ids;
 }
 
+// The build puts a fingerprint in the name of everything under /assets/, so a file there never changes, and nobody has to ask for it twice.
+// Code and styles are there packed as well (.br, see vite.config.mjs), a fifth smaller than Cloudflare packs them in passing
+const PACKED = { js: "text/javascript", css: "text/css" };
+async function serveBuilt(request, env, url) {
+  const type = PACKED[url.pathname.split(".").pop()], takes = request.cf?.clientAcceptEncoding ?? request.headers.get("accept-encoding") ?? "";
+  const packed = type && /\bbr\b/.test(takes) ? await env.ASSETS.fetch(assetRequest(request, url, `${url.pathname}.br`)) : null, ready = packed && (packed.ok || packed.status === 304);
+  const asset = ready ? packed : await env.ASSETS.fetch(request);
+  if (!asset.ok && asset.status !== 304) return asset;
+  const headers = new Headers(asset.headers);
+  headers.set("cache-control", "public, max-age=31536000, immutable");
+  if (ready) {
+    headers.set("content-type", type);
+    headers.set("content-encoding", "br");
+    headers.set("vary", "accept-encoding");
+  }
+  return new Response(asset.body, { status: asset.status, headers, ...(ready && { encodeBody: "manual" }) });
+}
+
 export default {
   async fetch(request, env, context) {
     const url = new URL(request.url);
@@ -152,11 +170,6 @@ export default {
       }
     }
 
-    const asset = await env.ASSETS.fetch(request);
-    // The build puts a fingerprint in the name of everything under /assets/, so a file there never changes, and nobody has to ask for it twice
-    if (!pathname.startsWith("/assets/") || !(asset.ok || asset.status === 304)) return asset;
-    const kept = new Response(asset.body, asset);
-    kept.headers.set("cache-control", "public, max-age=31536000, immutable");
-    return kept;
+    return pathname.startsWith("/assets/") ? serveBuilt(request, env, url) : env.ASSETS.fetch(request);
   }
 };

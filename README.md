@@ -11,19 +11,20 @@ He isn't animated by hand. Every push, flip and grind was performed in [North Yo
 | `#blue-hour` | A quiet street with a plaza's sign beside it. The projects are the tenants, and the sign lights up after dark. It's as big as it can be without covering him or what he's riding, whatever shape the window is |
 | `#fisheye` | A filmer's lens standing on a typed page, with the list round it. The lens is a real object (`lens.js`): cut metal, a rubber focusing ring, and a front glass that bulges, with the picture in it and a window reflected across it. It turns to follow the cursor, and the ring's red dot comes round to the name you point at. The half circle turns everything the other way round, silver lens and all, and it stays that way next time. Point at the top of the lens to read what the trick's called |
 
-Your first visit is a coin toss, and every visit after that gets the other one, so a reload always swaps them. A few lines in `home.html` decide, before anything's drawn, and only that version is downloaded. Adding the name to the address (`/#fisheye`) asks for one.
+Your first visit is a coin toss, and every visit after that gets the other one, so a reload always swaps them. A few lines in `home.html` decide, before anything's drawn, and only that version's street is downloaded. Adding the name to the address (`/#fisheye`) asks for one.
 
 ## While it's loading
 
 The names come first. They're up, in their own lettering, and can be pressed, long before there's a skater, and nothing on the page moves when he arrives.
 
-1. **The HTML** has the street in it, out of focus: six pictures of a few hundred bytes each (`site/first/`), for each version by day and by night. So there's never an empty page. It also sends for the page at once, by the names the build gave it (`vite.config.mjs`), and for the street as soon as that's in.
-2. **The page**, about 25 KB. Each name on the sign has a typeface to itself, cut down to the letters in it (`tools/letters.py`), so they all travel inside the stylesheet.
-3. **The street and him.** three.js is most of it, so nothing above waits for it. A small screen, or a slow line, gets lighter files (`site/engine/files.js`). He comes with the two takes he starts with, and the other tricks follow once he's on screen.
+1. **The HTML** is the whole page, as far as the names: its code, its styles and its lettering are written into it by the build (`vite.config.mjs`), so there's nothing else to wait for. Each name on the sign has a typeface to itself, cut down to the letters in it (`tools/letters.py`). At the top of it is the street, out of focus: six pictures of a few hundred bytes each (`site/first/`), for each version by day and by night. So there's never an empty page.
+2. **The street's code** is next, and it's most of the download, because three.js is in it. Nothing above needs it, and the build stops if something starts to.
+3. **Him and the ground** come while the street's being built. A small screen, or a slow line, gets lighter ones (`site/engine/files.js`). He brings the two takes he starts with, and the other tricks follow once he's on screen.
+4. **Everything else waits** until he is: which projects can open inside the page (unless someone goes for one sooner), the weather menu's lettering, and what the other version needs, since that's next. None of the projects are loaded until one's opened.
 
 Getting the street ready never holds the page up for long (`show` in `site/engine/stage.js`): it's painted a surface at a time, and the shaders are all built side by side before anything's drawn, not one after another as each is first needed. It leaves marks (`nys …`) in the browser's performance timeline at every step.
 
-Everything the build makes has a fingerprint in its name, and the Worker tells browsers to keep it for good, so a second visit only asks for the HTML. A few seconds in, the page also fetches what the other version needs, since that's next.
+Everything the build makes has a fingerprint in its name, and the Worker tells browsers to keep it for good, so a second visit only asks for the HTML. Code is packed once, in the build, as small as it'll go, and the Worker sends that.
 
 ## The weather
 

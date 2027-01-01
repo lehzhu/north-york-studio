@@ -3,7 +3,7 @@
    height, and everything on it is measured in those, or in its own panel's size. */
 .blue-hour {
   --lit: 0; --cover: 0; color: #fff; font: 900 clamp(13px, 1.9cqh, 17px)/1.3 Overpass, "Highway Gothic", "Helvetica Neue", sans-serif; transition: color .8s, --lit .6s, --cover .6s; &.light { color: #14181d; }
-  .switches { left: calc(3cqw - 10px); top: calc(3.6cqh - 10px); --card: #fbf8ee; --on: #1d1b17; } .card { border: 3px solid #2c2927; border-radius: 8px; } .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .switches { left: calc(3cqw - 10px); top: calc(3.6cqh - 10px); --card: #fbf8ee; --on: #1d1b17; } .card { border: 3px solid #2c2927; border-radius: 8px; } .unseen { font-family: sans-serif; position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   .pylon { --h: calc(var(--t) / 61); position: absolute; left: var(--x); top: var(--y); width: var(--w); bottom: -4cqh; transform-origin: 50% 32%; will-change: transform; }
   .post { position: absolute; top: calc(4 * var(--h)); bottom: 0; width: clamp(9px, calc(2.6 * var(--h)), 26px); background: linear-gradient(90deg, #14181d, #59626c 36%, #3c444d 62%, #101418); filter: brightness(calc(1.5 - .5 * var(--lit))); } .post:nth-of-type(1) { left: 9%; } .post:nth-of-type(2) { right: 9%; }
@@ -34,7 +34,7 @@
   /* one of them, open: the cabinet goes along the top with its panel in it */
   .bar { padding-left: 5px; color: #fbf8ee; background: #3a3534 linear-gradient(#57514e, #292524); } .item.name { width: calc((var(--bar) - 10px) * 3.4); height: calc(var(--bar) - 10px); border-radius: 2px; } .item.poster { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 
-  a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; z-index: 3; } .wait { left: 3cqw; bottom: 4cqh; font: 600 15px/1.3 Overpass, sans-serif; }
+  a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; z-index: 3; } .wait { left: 3cqw; bottom: 4cqh; font: 600 15px/1.3 system-ui, sans-serif; }
 }
 @property --lit { syntax: "<number>"; inherits: true; initial-value: 0; } @property --cover { syntax: "<number>"; inherits: true; initial-value: 0; } /* so they can be faded */
 @keyframes strike { 0%, 26% { filter: brightness(.5); } 12%, 40% { filter: brightness(1.35); } }

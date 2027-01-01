@@ -1,5 +1,5 @@
 // The two tenants whose panels are pictures. Each is drawn upright, 512 wide and 2048 long, and laid on its side for the sign.
-import { dice } from '../../engine/bits.js';
+const dice = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; // the same as the street's (bits.js), but the page can't share a file with that
 const TAU = Math.PI * 2;
 const fill = (x, c, f) => { x.fillStyle = c; x.beginPath(); f(x); x.fill(); };
 const line = (x, c, w, f) => { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); f(x); x.stroke(); };

@@ -9,8 +9,9 @@ export const asked = () => ITEMS.find((q) => location.pathname === `/${q.id}`);
 // look: what each version adds. poster(q): what's in the frame's place until the site turns up. name(q): what the bar calls it.
 // from(link, box): where the poster starts out, before it fills the box
 export function inside(app, page, look) {
-  const calm = matchMedia('(prefers-reduced-motion: reduce)'), colour = document.querySelector('meta[name="theme-color"]'), plain = document.title; let now = null, can = new Set(), closing = null;
-  if (import.meta.env.MODE !== 'preview') fetch('/frames.json').then((r) => r.json()).then((ids) => { can = new Set(ids); }).catch(() => {}); // no answer: every project gets its own tab
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), colour = document.querySelector('meta[name="theme-color"]'), plain = document.title; let now = null, can = null, asking = null, closing = null;
+  // Which of them can open here. Nobody needs to know that until the street's up, or someone goes for a name. No answer: every project gets its own tab
+  const ask = () => (asking ??= (import.meta.env.MODE === 'preview' ? Promise.resolve([]) : fetch('/frames.json').then((r) => r.json()).catch(() => [])).then((ids) => { can = new Set(ids); }));
 
   // grow: from its place on the page, or (if you came straight here) already open
   function open(q, { push = true, grow = true } = {}) {
@@ -33,7 +34,8 @@ export function inside(app, page, look) {
   // Closed from the bar, so take it out of the address too. If the site inside has moved about since, going back would only undo that
   function leave() { if (!now) return; const { push, length } = now; shut(); if (push && history.length === length && length < 50) history.back(); else history.replaceState(null, '', `/${location.hash}`); }
 
-  addEventListener('popstate', () => { const q = asked(); if (q && can.has(q.id)) open(q, { push: false }); else if (!q) shut(); });
-  app.open = (id) => { if (!can.has(id)) return false; open(byId[id]); return true; };
-  return { arrive: (q) => open(q, { push: false, grow: false }) };
+  addEventListener('popstate', () => { const q = asked(); if (q) ask().then(() => { if (can.has(q.id) && asked() === q) open(q, { push: false }); }); else shut(); });
+  // pressed before the answer's here? Then it opens when it is, in here or, if it has to, in its own tab (or this one, if the browser won't have that)
+  app.open = (id) => { const q = byId[id]; if (can) return can.has(id) && (open(q), true); ask().then(() => { if (can.has(id)) return open(q); const tab = window.open(q.href, '_blank'); if (tab) tab.opener = null; else location.assign(q.href); }); return true; };
+  app.near = ask; return { ask, arrive: (q) => { ask(); return open(q, { push: false, grow: false }); } };
 }
