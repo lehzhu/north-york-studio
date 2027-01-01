@@ -8,7 +8,7 @@ const site = document.getElementById('site'), canvas = document.getElementById('
 // The song is the drone film's, in a file of its own
 const app = createApp({ base, canvas, smooth: document.documentElement.dataset.look === 'fisheye', music: [[`${base}media/music.mp3`, 'audio/mpeg']] }); if (import.meta.env.DEV) window.app = app; addEventListener('hashchange', () => location.reload());
 for (const [what, gone] of [['webglcontextlost', true], ['webglcontextrestored', false]]) canvas.addEventListener(what, () => site.classList.toggle('flat', gone)); // the browser can take the picture away when it's short of memory
-const first = asked(); if (!first) void app.ready;
+const first = asked(); if (!first) { window.nysStreet?.(); void app.ready; } // the page is as good as here by now, so the street can have the line
 
 const { default: look } = await LOOKS[document.documentElement.dataset.look](), page = el('div', { class: `page ${look.id} dressing` }), wait = el('p', { class: 'wait', role: 'status' }); site.dataset.look = look.id; site.append(page);
 const built = look.build(app, page); page.append(wait); app.listen((what, k) => { if (what === 'loading') wait.textContent = `He’s on his way: ${Math.round(k * 100)}%`; if (what === 'flat') wait.remove(); });

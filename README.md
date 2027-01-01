@@ -17,7 +17,7 @@ Your first visit is a coin toss, and every visit after that gets the other one, 
 
 The names come first. They're up, in their own lettering, and can be pressed, long before there's a skater, and nothing on the page moves when he arrives.
 
-1. **The HTML** has the street in it, out of focus: six pictures of a few hundred bytes each (`site/first/`), for each version by day and by night. So there's never an empty page. It also sends for everything else at once, by the names the build gave it (`vite.config.mjs`).
+1. **The HTML** has the street in it, out of focus: six pictures of a few hundred bytes each (`site/first/`), for each version by day and by night. So there's never an empty page. It also sends for the page at once, by the names the build gave it (`vite.config.mjs`), and for the street as soon as that's in.
 2. **The page**, about 25 KB. Each name on the sign has a typeface to itself, cut down to the letters in it (`tools/letters.py`), so they all travel inside the stylesheet.
 3. **The street and him.** three.js is most of it, so nothing above waits for it. A small screen, or a slow line, gets lighter files (`site/engine/files.js`). He comes with the two takes he starts with, and the other tricks follow once he's on screen.
 

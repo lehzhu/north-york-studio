@@ -15,8 +15,8 @@
     <meta name="twitter:card" content="summary_large_image">
     <style>/* site/site.css */</style>
     <script>
-      // Settled before anything's drawn: which of the two homepages this is, whether it's light out, whether this is a phone. Then what this one
-      // needs is sent for all at once, the page first, so nothing has to arrive before the next thing is asked for
+      // Settled before anything's drawn: which of the two homepages this is, whether it's light out, whether this is a phone. Then the
+      // page of this one is sent for at once, by name, so nothing has to arrive before the next thing is asked for. And then the same for its street
       (() => {
         const root = document.documentElement.dataset, tint = (c) => { document.querySelector('meta[name="theme-color"]').content = c; }, kept = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } }; // a private window keeps nothing
         // They take turns. Your first visit is a coin toss; after that, whichever you didn't get last time. #blue-hour or #fisheye asks for one by name
@@ -30,7 +30,8 @@
         const files = {}/* what the build called them */, mine = files[look]; if (!mine) return;
         const sent = (window.nysSent = {}), get = ([href, as], soon) => { if (as === "fetch") { (sent[href] = fetch(href, { priority: "low" })).catch(() => {}); return; } // kept for site/engine/files.js to pick up. A preload would do, but Safari would fetch it again
           const l = document.createElement("link"); l.rel = as === "script" ? "modulepreload" : "preload"; if (as !== "script") l.as = as; if (href.endsWith("avif")) l.type = "image/avif"; if (as !== "image") l.crossOrigin = ""; if (!soon) l.fetchPriority = "low"; l.href = href; document.head.append(l); };
-        for (const f of mine.page) get(f, true); if (location.pathname === "/") for (const f of [...mine.street, ...mine["phone" in root ? "phone" : "large"]]) if (!f[2] || (m * 100 + d >= 428 && m * 100 + d < 1108)) get(f); // straight to /curl? Then the street can wait. And there are only leaves from April to November (site/engine/trees.js)
+        for (const f of mine.page) get(f, true);
+        window.nysStreet = () => { for (const f of [...mine.street, ...mine["phone" in root ? "phone" : "large"]]) if (!f[2] || (m * 100 + d >= 428 && m * 100 + d < 1108)) get(f); }; // site/main.js says when: together, the page would have to share the line with something fifteen times its size. There are only leaves from April to November (site/engine/trees.js)
         window.nysNext = files[two[1 - two.indexOf(look)]];
       })();
     </script>
