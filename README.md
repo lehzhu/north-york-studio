@@ -22,7 +22,7 @@ The names come first. They're up, in their own lettering, and can be pressed, lo
 3. **Him and the ground** come while the street's being built. A small screen, or a slow line, gets lighter ones (`site/engine/files.js`). He brings the two takes he starts with, and the other tricks follow once he's on screen.
 4. **Everything else waits** until he is: which projects can open inside the page (unless someone goes for one sooner), the weather menu's lettering, and what the other version needs, since that's next. None of the projects are loaded until one's opened.
 
-Getting the street ready never holds the page up for long (`show` in `site/engine/stage.js`): it's painted a surface at a time, and the shaders are all built side by side before anything's drawn, not one after another as each is first needed. It leaves marks (`nys …`) in the browser's performance timeline at every step.
+Nothing holds the page up while it's getting ready, so a tap is always answered (`show` in `site/engine/stage.js`). Every job is cut into pieces of a few milliseconds with a breath between them (`breath` in `site/engine/bits.js`): a strip of road, a few branches of a tree, one surface to the graphics card. The shaders are all built side by side before anything's drawn, not one after another as each is first needed, and then everything is drawn once, very small, one thing at a time. Even the speed check times frames that were going to be drawn anyway. It leaves marks (`nys …`) in the browser's performance timeline at every step.
 
 Everything the build makes has a fingerprint in its name, and the Worker tells browsers to keep it for good, so a second visit only asks for the HTML. Code is packed once, in the build, as small as it'll go, and the Worker sends that.
 

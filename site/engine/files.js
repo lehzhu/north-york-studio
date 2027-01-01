@@ -4,8 +4,8 @@ import him from '../skater/him.bin?url'; import himPhone from '../skater/him-pho
 import concrete from '../street/concrete.avif'; import concretePhone from '../street/concrete-phone.avif'; import concretePlain from '../street/concrete-phone.webp';
 import inflate from 'three/examples/jsm/libs/fflate.module.js?url'; import trees from '../street/trees.webp'; import treesPhone from '../street/trees-phone.webp';
 
-const phone = 'phone' in document.documentElement.dataset;
-export const HIM = phone ? himPhone : him, TRICKS = tricks, CONCRETE = [phone ? concretePhone : concrete, concretePlain], TREES = [phone ? treesPhone : trees];
+export const PHONE = 'phone' in document.documentElement.dataset;
+export const HIM = PHONE ? himPhone : him, TRICKS = tricks, CONCRETE = [PHONE ? concretePhone : concrete, concretePlain], TREES = [PHONE ? treesPhone : trees];
 
 // Fetch one of the gzipped ones and open it. progress(got, all): in bytes. Phones go through tunnels, so it tries again: after one second, three, and nine
 export async function open(url, progress = () => {}) { for (let wait = 1; ; wait *= 3) try { return await once(url, progress); } catch (e) { if (wait > 9) throw e; await new Promise((go) => setTimeout(go, wait * 1000)); } }

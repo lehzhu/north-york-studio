@@ -20,9 +20,9 @@
         const root = document.documentElement.dataset, tint = (c) => { document.querySelector('meta[name="theme-color"]').content = c; }, kept = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } }; // a private window keeps nothing
         // They take turns. Your first visit is a coin toss; after that, whichever you didn't get last time. #blue-hour or #fisheye asks for one by name
         const two = ["blue-hour", "fisheye"], ask = location.hash.slice(1), last = kept("nys-look"), look = (root.look = two.includes(ask) ? ask : two.includes(last) ? two[1 - two.indexOf(last)] : two[Math.random() < 0.5 ? 0 : 1]); kept("nys-look", look);
-        // Is it light out in Toronto? Near enough, for how the page looks while the street's on its way
-        const [m, h, n] = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", month: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23" }).format(new Date()).match(/\d+/g).map(Number), rise = [7.8, 7.3, 7.4, 6.5, 5.9, 5.6, 5.8, 6.3, 6.9, 7.5, 7.1, 7.7][m - 1], set = [17, 17.8, 19.4, 20.1, 20.7, 21, 20.9, 20.3, 19.3, 18.4, 16.9, 16.7][m - 1];
-        if (h + n / 60 > rise && h + n / 60 < set) { root.day = ""; tint("#b9cbdd"); }
+        // Is it light out in Toronto? Near enough, for how the page looks while the street's on its way. (The clocks: torontoDate, in site/engine/bits.js, says why it's done by hand)
+        const t = Date.now(), y = new Date(t).getUTCFullYear(), sunday = (month, nth) => 1 + ((7 - new Date(Date.UTC(y, month, 1)).getUTCDay()) % 7) + (nth - 1) * 7, there = new Date(t - (t >= Date.UTC(y, 2, sunday(2, 2), 7) && t < Date.UTC(y, 10, sunday(10, 1), 6) ? 4 : 5) * 36e5), m = there.getUTCMonth() + 1, now = there.getUTCHours() + there.getUTCMinutes() / 60, rise = [7.8, 7.3, 7.4, 6.5, 5.9, 5.6, 5.8, 6.3, 6.9, 7.5, 7.1, 7.7][m - 1], set = [17, 17.8, 19.4, 20.1, 20.7, 21, 20.9, 20.3, 19.3, 18.4, 16.9, 16.7][m - 1];
+        if (now > rise && now < set) { root.day = ""; tint("#b9cbdd"); }
         if (look === "fisheye") { const dark = kept("nys-dark"); if (dark) root.dark = ""; tint(dark ? "#000000" : "#ffffff"); }
         // A small screen gets lighter files, and so does anyone counting their data, or on a slow line
         const line = navigator.connection; if (Math.min(screen.width, screen.height) < 600 || line?.saveData || /2g|3g/.test(line?.effectiveType)) root.phone = "";

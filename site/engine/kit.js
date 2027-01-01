@@ -3,22 +3,23 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-import { dice, pick } from './bits.js';
+import { breath, dice, pick } from './bits.js';
 export { dice, pick };
 
 // Every surface there is, so each can be handed to the graphics card in a moment of its own (stage.js), and the pictures still on their way
 export const surfaces = new Set(), coming = [];
 export const surface = (t, colour = true) => { if (colour) t.colorSpace = THREE.SRGBColorSpace; surfaces.add(t); return t; };
-export function painted(w, h, draw, { repeat = null, colour = true, sharp = 8 } = {}) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d', { willReadFrequently: true }), w, h); const t = surface(new THREE.CanvasTexture(c), colour); t.anisotropy = sharp; if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); } return t; // read back at once by speckle, so it's better off not on the graphics card
-}
+// Painted on the spot. roller is for the big ones: what's done to them can stop for breath (draw can be async), a strip or a few stains at a time
+function sheet(w, h, colour, sharp, repeat) { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = surface(new THREE.CanvasTexture(c), colour); t.anisotropy = sharp; if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); } return [t, c.getContext('2d', { willReadFrequently: true })]; } // read back at once by speckle, so it's better off not on the graphics card
+export function painted(w, h, draw, { repeat = null, colour = true, sharp = 8 } = {}) { const [t, x] = sheet(w, h, colour, sharp, repeat); draw(x, w, h); return t; }
+export async function roller(w, h, draw, { repeat = null, colour = true, sharp = 8 } = {}) { const [t, x] = sheet(w, h, colour, sharp, repeat); await breath(); await draw(x, w, h); return t; }
 // files: the same picture a few ways, best first, for browsers that can't open the best. Used in more than one place? Ask for that many
 export function image(files, many = 1) {
   const list = Array.from({ length: many }, () => new THREE.Texture()); for (const t of list) { t.source = list[0].source; surface(t).anisotropy = 8; }
   coming.push((async () => { for (const src of files) { const i = new Image(); i.src = src; try { await i.decode(); } catch { continue; } list[0].image = i; for (const t of list) t.needsUpdate = true; return; } })()); return many > 1 ? list : list[0];
 }
 
-export function speckle(x, w, h, amount, seed = 1) { const d = x.getImageData(0, 0, w, h), p = d.data; let s = Math.imul(seed + 1, 0x9e3779b1) | 1, i = 0; while (i < p.length) { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; for (let k = 0; k < 32; k += 8, i += 4) { const v = (((s >>> k) & 255) / 255 - 0.5) * amount; p[i] += v; p[i + 1] += v; p[i + 2] += v; } } x.putImageData(d, 0, 0); } // four dots to a throw
+export async function speckle(x, w, h, amount, seed = 1) { let s = Math.imul(seed + 1, 0x9e3779b1) | 1; for (let top = 0; top < h; top += 128) { const d = x.getImageData(0, top, w, Math.min(128, h - top)), p = d.data; let i = 0; while (i < p.length) { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; for (let k = 0; k < 32; k += 8, i += 4) { const v = (((s >>> k) & 255) / 255 - 0.5) * amount; p[i] += v; p[i + 1] += v; p[i + 2] += v; } } x.putImageData(d, 0, top); await breath(); } } // four dots to a throw
 // something soft and round, everywhere at once, joining up at the edges. Nobody can tell that it's painted a quarter of the size and spread out
 export function blotches(x, w, h, n, colours, r0, r1, seed) {
   const r = dice(seed), y = Object.assign(document.createElement('canvas'), { width: w / 4, height: h / 4 }).getContext('2d', { willReadFrequently: true }); y.scale(0.25, 0.25);

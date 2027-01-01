@@ -1,6 +1,7 @@
 // Reads one of his files: a .glb with only what tools/takes/build.mjs puts in one. three.js comes with a reader for every .glb there is, and
 // it's a great deal to send for, for one skater. What this gives back is the same, to within a rounding.
 import * as THREE from 'three';
+import { breath } from './bits.js';
 import { unpack } from './meshopt.js';
 
 const ARRAY = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, WIDE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
@@ -16,10 +17,11 @@ export async function glb(buffer) {
   const material = (i, painted) => once(`material${i}${painted}`, () => { const q = g.materials[i], p = q.pbrMetallicRoughness, [r, gr, b] = p.baseColorFactor ?? [1, 1, 1]; return Object.assign(new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(r, gr, b), roughness: p.roughnessFactor ?? 1, metalness: p.metallicFactor ?? 1, map: pictures[p.baseColorTexture?.index] ?? null, side: q.doubleSided ? THREE.DoubleSide : THREE.FrontSide, vertexColors: painted }), { name: q.name }); });
   const shape = (p) => once(`shape${JSON.stringify([p.indices, Object.entries(p.attributes).sort()])}`, () => { const s = new THREE.BufferGeometry(); for (const [k, i] of Object.entries(p.attributes)) s.setAttribute(NAMES[k], attribute(i)); s.setIndex(new THREE.BufferAttribute(list(p.indices), 1)); return s; });
 
+  for (let i = 0; i < g.bufferViews.length; i++) { view(i); await breath(); } for (const m of g.meshes ?? []) { shape(m.primitives[0]); await breath(); } // a piece at a time
   const joints = new Set(g.skins?.flatMap((s) => s.joints)), nodes = g.nodes.map((n, i) => { const p = g.meshes?.[n.mesh]?.primitives[0], o = p ? new (n.skin === undefined ? THREE.Mesh : THREE.SkinnedMesh)(shape(p), material(p.material, 'COLOR_0' in p.attributes)) : joints.has(i) ? new THREE.Bone() : new THREE.Object3D(); o.name = n.name ?? ''; if (n.translation) o.position.fromArray(n.translation); if (n.rotation) o.quaternion.fromArray(n.rotation); if (n.scale) o.scale.fromArray(n.scale); return o; });
   const scene = new THREE.Group(); scene.name = g.scenes[g.scene ?? 0].name ?? ''; g.nodes.forEach((n, i) => { for (const k of n.children ?? []) nodes[i].add(nodes[k]); }); for (const i of g.scenes[g.scene ?? 0].nodes) scene.add(nodes[i]);
   g.nodes.forEach((n, i) => { if (n.skin === undefined) return; const s = g.skins[n.skin], m = list(s.inverseBindMatrices); nodes[i].normalizeSkinWeights(); nodes[i].bind(new THREE.Skeleton(s.joints.map((j) => nodes[j]), s.joints.map((_, k) => new THREE.Matrix4().fromArray(m, k * 16))), new THREE.Matrix4()); });
-  const values = (i) => { const v = list(i); return g.accessors[i].normalized ? Float32Array.from(v, (q) => q / 32767) : v; }, animations = (g.animations ?? []).map((a) => new THREE.AnimationClip(a.name, undefined, a.channels.map(({ sampler, target }) => { const s = a.samplers[sampler], turns = target.path === 'rotation'; return new (turns ? THREE.QuaternionKeyframeTrack : THREE.VectorKeyframeTrack)(`${g.nodes[target.node].name}.${MOVES[target.path]}`, list(s.input), values(s.output)); })));
+  const values = (i) => { const v = list(i); if (!g.accessors[i].normalized) return v; const f = new Float32Array(v.length); for (let k = 0; k < f.length; k++) f[k] = v[k] / 32767; return f; }, animations = []; for (const a of g.animations ?? []) { await breath(); animations.push(new THREE.AnimationClip(a.name, undefined, a.channels.map(({ sampler, target }) => { const s = a.samplers[sampler], turns = target.path === 'rotation'; return new (turns ? THREE.QuaternionKeyframeTrack : THREE.VectorKeyframeTrack)(`${g.nodes[target.node].name}.${MOVES[target.path]}`, list(s.input), values(s.output)); }))); }
   return { scene, animations };
 }
 // Opened off to the side, where that can be done without changing its colours: not in Safari before 17

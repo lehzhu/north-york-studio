@@ -1,12 +1,12 @@
 // The trees along the road. Each is a flat picture of a tree, lit as if it were round: by the sky, the sun, and any street lamp near
 // enough to reach it. They're in leaf when Toronto's are. And there's a breath of wind.
 import * as THREE from 'three';
-import { breath } from './bits.js';
+import { breath, torontoDate } from './bits.js';
 import { TREES } from './files.js';
 import { cards, dice, image, painted } from './kit.js';
 import { haze, patch } from './light.js';
 
-const today = () => { const [m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'numeric', day: 'numeric' }).format(new Date()).split(/\D+/).map(Number); return m * 100 + d; };
+const today = () => { const t = torontoDate(); return (t.getUTCMonth() + 1) * 100 + t.getUTCDate(); };
 export const season = (day = today()) => (day >= 1108 || day < 428 ? 'winter' : day >= 1006 ? 'autumn' : 'summer');
 export const grass = () => new THREE.Color(...{ winter: [1.42, 0.98, 1.05], autumn: [1.15, 0.98, 1], summer: [1, 1, 1] }[season()]); // it goes the colour of straw when it's cold
 
@@ -18,7 +18,8 @@ async function bare() { const t = painted(2048, 524, () => {}), x = t.image.getC
     if (left > 0) { const s = r() < 0.5 ? -1 : 1, w = 0.68 + r() * 0.12; grow(a, b, t + s * (0.1 + r() * 0.22), wide * w, left - 1, far * (0.88 + r() * 0.2)); grow(a, b, t - s * (0.28 + r() * 0.36), wide * (1.32 - w), left - 1, far * (0.8 + r() * 0.26)); } };
   let a = 0, b = -0.15, t = PI / 2 + (r() - 0.5) * 0.07; x.strokeStyle = '#4b423b'; for (let i = 0; i < 9; i++) { const c = a + cos(t) * 0.22, d = b + sin(t) * 0.22; x.lineWidth = (0.27 - i * 0.008) * S; x.beginPath(); x.moveTo(ox + a * S, 524 - b * S); x.lineTo(ox + c * S, 524 - d * S); x.stroke(); a = c; b = d; t += (r() - 0.5) * 0.06; }
   for (const s of [-0.95, -0.55, -0.18, 0.2, 0.58, 0.98]) grow(a, b - abs(s) * 0.3, PI / 2 + s * (0.85 + r() * 0.25), 0.115 - abs(s) * 0.02, 8, 1.02);
-  for (const q of Object.values(strokes).sort((p, q) => q.wide - p.wide)) { x.strokeStyle = `rgb(${q.lum + 7},${q.lum - 3},${q.lum - 11})`; x.globalAlpha = Math.min(1, 0.35 + q.wide * 0.75); x.lineWidth = Math.max(0.7, q.wide); x.stroke(q.path); } x.globalAlpha = 1; } return t; }
+  let drawn = 0; for (const q of Object.values(strokes).sort((p, q) => q.wide - p.wide)) { if (++drawn % 24 === 0) { x.getImageData(0, 0, 1, 1); await breath(); } // it's only when it's read back that it's really drawn
+     x.strokeStyle = `rgb(${q.lum + 7},${q.lum - 3},${q.lum - 11})`; x.globalAlpha = Math.min(1, 0.35 + q.wide * 0.75); x.lineWidth = Math.max(0.7, q.wide); x.stroke(q.path); } x.globalAlpha = 1; x.getImageData(0, 0, 1, 1); } return t; }
 
 export async function trees(reach = 1, sway = 1) { // sway: more where they're further off, so you can just see it
   const now = season(), off = now === 'winter', { mat, make } = cards(off ? await bare() : image(TREES), { alphaTest: 0.48, tone: true, blend: off });

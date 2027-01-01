@@ -18,13 +18,13 @@ function his(w, h) {
 const calm = matchMedia('(prefers-reduced-motion: reduce), (hover: none)'); // or there's no cursor to go with
 export default {
   id: 'blue-hour', world: () => import('./world.js').then((m) => m.blueHour),
-  build(app, root) {
+  build(app, root, room) { // room: how much there is, so that nothing has to be laid out to find out
     const names = list(app, 'lettering', (what) => { if (what === 'pick') root.classList.add('chosen'); }), sign = el('div', { class: 'pylon' }, el('i', { class: 'post' }), el('i', { class: 'post' }), el('nav', { class: 'cabinet', 'aria-label': 'Projects' }, Object.values(names))); root.append(el('h1', { class: 'unseen' }, 'North York Studio'), sign, switches(app)); let was = ''; const day = 'day' in document.documentElement.dataset; root.classList.toggle('light', day); root.style.setProperty('--lit', day ? 0 : 1);
-    const pictured = (e, id, tiles) => { if (id === 'ranger' || id === 'wiz') e.prepend(panel(id, tiles)); return e; }, copy = (q, as) => pictured(el('div', { class: `item ${q.id} riding ${as}` }, el('span', { class: 'lettering' }, q.word)), q.id, as === 'poster' && q.id === 'wiz' ? 9 : undefined); for (const id in names) pictured(names[id], id);
+    const pictured = (e, id, tiles) => { if (id === 'ranger' || id === 'wiz') e.prepend(panel(id, tiles)); return e; }, later = [], copy = (q, as) => pictured(el('div', { class: `item ${q.id} riding ${as}` }, el('span', { class: 'lettering' }, q.word)), q.id, as === 'poster' && q.id === 'wiz' ? 9 : undefined); for (const id in names) later.push(() => pictured(names[id], id));
     // Before there's a picture to go by, or if there never is one, it goes where it will be
-    const fit = (his, w, h) => { const [x, y, wide, tall] = place(his, w, h); for (const [k, v] of [['--x', x], ['--y', y], ['--w', wide], ['--t', tall]]) sign.style.setProperty(k, `${v.toFixed(1)}px`); }, guess = () => { const w = root.clientWidth, h = root.clientHeight; if (w && h) fit(his(w, h), w, h); }; guess(); new ResizeObserver(() => { if (!app.stage?.world) guess(); }).observe(root);
+    const fit = (his, w, h) => { const [x, y, wide, tall] = place(his, w, h); for (const [k, v] of [['--x', x], ['--y', y], ['--w', wide], ['--t', tall]]) sign.style.setProperty(k, `${v.toFixed(1)}px`); }, guess = (w = root.clientWidth, h = root.clientHeight) => { if (w && h) fit(his(w, h), w, h); }; guess(...room); new ResizeObserver(() => { if (!app.stage?.world) guess(); }).observe(root);
     return {
-      fit,
+      fit, later, // later: what's left to draw on it, which can wait a moment
       // Open one, and its panel comes off the sign and fills the window. A small one stays in the bar
       poster: (q) => copy(q, 'poster'), name: (q) => copy(q, 'name'), from(link, box) { const r = link.getBoundingClientRect(), at = (x, y, wide, tall) => ({ left: `${x}px`, top: `${y}px`, width: `${wide}px`, height: `${tall}px` }); return [at(r.left - box.left, r.top - box.top, r.width, r.height), at(0, 0, box.width, box.height)]; },
       lean(x, y) { sign.style.transform = `perspective(1100px) translate3d(${(-x * 6).toFixed(2)}px, ${(-y * 3).toFixed(2)}px, 0)${calm.matches ? '' : ` rotateX(${(y * 1.5).toFixed(3)}deg) rotateY(${(-x * 2.6).toFixed(3)}deg) rotateZ(${(x * y * 0.5).toFixed(3)}deg)`}`; }, // it's part of the street, so it leans away from the cursor too, and swings a little on its posts. Only a little, or it'd slip out from under it

@@ -27,14 +27,14 @@ export function createApp({ base, canvas, music, smooth }) { // smooth: whether 
     // make: sends for the version's street and builds it. page: what its page gave back
     async show(make, page) {
       const [build, { board, him }] = await Promise.all([make(), app.ready]), world = await build();
-      const here = Promise.all([him.here, air.ready]).then(([r]) => { r.tee.value.set(world.tee ?? '#f3f1ea'); r.ride(board()); return r; }); here.catch(() => {}); await stage.show(world, { takes: him.takes, here }, page); rider.rest().then(() => { if (stage.still) app.paint(); }, () => {}); return world;
+      const here = Promise.all([him.here, air.ready]).then(async ([r]) => { r.tee.value.set(world.tee ?? '#f3f1ea'); r.ride(await board()); return r; }); here.catch(() => {}); await stage.show(world, { takes: him.takes, here }, page); rider.rest().then(() => { if (stage.still) app.paint(); }, () => {}); return world;
     },
   };
   // No mouse to point with? Then he goes through the list himself, twice round each. A tap opens one, like any link
   const tour = (_, count) => { if (!touch.matches || rider.wait || count < (picked ? 2 : 1)) return; const next = ITEMS[(ITEMS.indexOf(picked) + 1) % ITEMS.length]; pointed = next; tell('point', next); app.pick(next.id, { patience: true }); };
   // him: what he can do, and a promise of himself, because the street can get on without him for a while (rider.js)
   const fetching = async () => { try {
-    const { Stage, board, loadRider } = await import('./engine/index.js'); stage = new Stage(canvas, { lean, air, smooth }); stage.limit = app.limit; stage.hold(app.held);
+    const { Stage, board, loadRider } = await import('./engine/index.js'); await new Promise((r) => setTimeout(r)); stage = new Stage(canvas, { lean, air, smooth }); stage.limit = app.limit; stage.hold(app.held);
     const him = loadRider((got, all) => tell('loading', got / all)); him.here.then((r) => { rider = r; r.on.trick = (name) => tell('trick', name); r.on.done = tour; if (picked) app.pick(picked.id); tell('ready'); }, () => tell('flat')); return { board, him };
   } catch (e) { tell('flat'); throw e; } }; Object.defineProperty(app, 'ready', { get() { if (!ready) { ready = fetching(); ready.catch(() => {}); } return ready; } }); // he's sent for the first time anyone asks
   return app;

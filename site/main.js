@@ -22,10 +22,11 @@ async function street() {
 function next() { const other = FILES?.[look.id === 'fisheye' ? 'blue-hour' : 'fisheye']; if (other && !navigator.connection?.saveData) for (const f of [...other.code, ...other[kind]]) if (!(f in sent) && !document.querySelector(`link[href="${f}"]`)) hint('prefetch', f); }
 
 const first = asked(); if (!first) { street(); void app.ready; }
-const page = el('div', { class: `page ${look.id} dressing` }), wait = el('p', { class: 'wait', role: 'status' }); site.dataset.look = look.id; site.append(page);
-const built = look.build(app, page); page.append(wait);
+const pause = () => new Promise((r) => setTimeout(r)); await pause(); // so that a tap, or a frame, can come in between: here, and below
+const room = [site.clientWidth, site.clientHeight], page = el('div', { class: `page ${look.id} dressing` }), wait = el('p', { class: 'wait', role: 'status' }); site.dataset.look = look.id; site.append(page);
+const built = look.build(app, page, room); page.append(wait);
 const lettering = (s) => { const { fontWeight, fontFamily } = getComputedStyle(s); return document.fonts.load(`${fontWeight} 20px ${fontFamily}`, s.textContent); }; // it came with the page's styles, so this is only the moment it takes to open
-Promise.race([Promise.all([...page.querySelectorAll('.item span')].map(lettering)).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]).then(() => page.classList.remove('dressing'));
+const drawn = (async () => { for (const draw of built.later ?? []) { await pause(); draw(); } })(); await pause(); Promise.race([Promise.all([drawn, ...[...page.querySelectorAll('.item span')].map(lettering)]).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]).then(() => page.classList.remove('dressing'));
 let far = 0, slow = false; const say = () => { if (slow) wait.textContent = `He’s on his way: ${Math.round(far * 100)}%`; }, patience = setTimeout(() => { slow = true; say(); }, 2500); app.listen((what, k) => { if (what === 'loading') { far = k; say(); } if (what === 'flat') done(); }); const done = () => { clearTimeout(patience); slow = false; wait.remove(); }; // only if it's taking a while
 const over = inside(app, page, built); if (first) await over.arrive(first); // straight to /curl: Curl comes first, and the street once that's in
 

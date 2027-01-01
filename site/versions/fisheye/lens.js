@@ -4,6 +4,7 @@
 // Its measurements are in hundredths of the old drawing's box: the picture is 44 across from its middle.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { breath } from '../../engine/bits.js';
 
 const GLASS = 44.3, BULGE = 15, FAR = 330, TURN = THREE.MathUtils.degToRad(11); // the glass: its rim, and how far it stands out. How far off you are. How far round it goes
 const { clamp, lerp } = THREE.MathUtils;
@@ -35,20 +36,20 @@ function ribbed(inner, low, high, from, to, ribs) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
 }
 
-export function lens(film) {
+export async function lens(film) {
   const scene = new THREE.Scene(), camera = new THREE.Camera(), whole = new THREE.Group(), focus = new THREE.Group(), page = { value: 1 }; scene.add(whole); whole.add(focus); camera.position.z = FAR;
   // ---- metal and rubber. Two finishes: black for the white page, silver for the black one
   const both = { side: THREE.DoubleSide }, metal = new THREE.MeshStandardMaterial({ roughness: 0.36, metalness: 1, ...both }), edge = new THREE.MeshStandardMaterial({ roughness: 0.2, metalness: 1, ...both }), rubber = new THREE.MeshStandardMaterial({ roughness: 0.74, metalness: 0, ...both }), inside = new THREE.MeshStandardMaterial({ color: '#0a0a0b', roughness: 0.62, metalness: 0.1, ...both }), red = new THREE.MeshStandardMaterial({ color: '#d8130c', roughness: 0.28, metalness: 0, emissive: '#5c0300' });
   const add = (g, m, to = whole) => { const q = new THREE.Mesh(g, m); q.frustumCulled = false; to.add(q); return q; };
-  add(turned([[44.2, -3.4], [44.9, -3.4], [44.9, -2.5], [45.7, -2.5], [45.7, -1.6], [46.5, -1.6], [46.5, -0.6], [47.1, -0.6]]), inside); // the steps
+  await breath(); add(turned([[44.2, -3.4], [44.9, -3.4], [44.9, -2.5], [45.7, -2.5], [45.7, -1.6], [46.5, -1.6], [46.5, -0.6], [47.1, -0.6]]), inside); // the steps
   add(turned([[47.1, -0.6], [47.1, 0.5]]), inside); add(turned([[47.1, 0.5], [47.5, 0.9]]), edge); add(turned([[47.5, 0.9], [48.3, 0.9]]), metal); add(turned([[48.3, 0.9], [49.2, 0.1]]), edge); add(turned([[49.2, 0.1], [49.6, -4.6], [50.1, -5]]), metal); // the front ring, with bright cut edges
-  add(turned([[50.1, -5], [50.1, -7.2]]), inside); add(ribbed(51.4, 53.2, 53.9, -22, -5.6, 156), rubber, focus); add(turned([[50.1, -5.6], [51.4, -5.6]]), rubber, focus);
-  add(turned([[53.2, -22], [53.2, -23.4]]), edge); add(turned([[53.2, -23.4], [51.8, -24.6], [51.8, -36], [47, -40], [47, -52]]), metal); // the barrel, going back to the camera
+  await breath(); add(turned([[50.1, -5], [50.1, -7.2]]), inside); await breath(); add(ribbed(51.4, 53.2, 53.9, -22, -5.6, 156), rubber, focus); add(turned([[50.1, -5.6], [51.4, -5.6]]), rubber, focus);
+  await breath(); add(turned([[53.2, -22], [53.2, -23.4]]), edge); add(turned([[53.2, -23.4], [51.8, -24.6], [51.8, -36], [47, -40], [47, -52]]), metal); // the barrel, going back to the camera
   const dot = add(new THREE.SphereGeometry(1.15, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, 0.55).translate(51.75, 0, -5.6), red, focus); dot.renderOrder = 1;
 
   // ---- the front glass. The picture's in it, bent the way it always was; and over that, what any piece of coated glass shows: the
   // lights in the room, tinted by the coatings, and fainter coloured ghosts of them off the pieces of glass further in
-  const R = (GLASS * GLASS + BULGE * BULGE) / (2 * BULGE), cap = Math.asin(GLASS / R), dome = new THREE.SphereGeometry(R, 96, 40, 0, Math.PI * 2, 0, cap).rotateX(Math.PI / 2).translate(0, 0, BULGE - R - 3);
+  await breath(); const R = (GLASS * GLASS + BULGE * BULGE) / (2 * BULGE), cap = Math.asin(GLASS / R), dome = new THREE.SphereGeometry(R, 96, 40, 0, Math.PI * 2, 0, cap).rotateX(Math.PI / 2).translate(0, 0, BULGE - R - 3);
   const glass = add(dome, new THREE.ShaderMaterial({ uniforms: { picture: { value: film.wide.texture }, spread: { value: film.spread }, much: { value: 0.04 }, halfway: { value: 1 }, page, lean: { value: new THREE.Vector2() } },
     vertexShader: 'varying vec3 at, n, w; void main() { at = position; n = normalize(mat3(modelMatrix) * normal); vec4 p = modelMatrix * vec4(position, 1.0); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
     fragmentShader: `uniform sampler2D picture, spread; uniform float halfway, much, page; uniform vec2 lean; varying vec3 at, n, w; ${ROOM} ${GLINT}
@@ -70,7 +71,11 @@ export function lens(film) {
   const furnish = (gl, dark) => { if (made === dark) return; made = dark; page.value = walls.uniforms.page.value = dark ? 0.12 : 1; const auto = gl.toneMapping; gl.toneMapping = THREE.NoToneMapping; maker ??= new THREE.PMREMGenerator(gl); scene.environment = (rooms[dark] ??= maker.fromScene(room, 0.012)).texture; /* one for each page, kept */ gl.toneMapping = auto;
     metal.color.set(dark ? '#c9ccd0' : '#17181b'); edge.color.set(dark ? '#f4f5f6' : '#7d8188'); rubber.color.set(dark ? '#8f9296' : '#0b0b0c'); rubber.roughness = dark ? 0.5 : 0.74; rubber.metalness = dark ? 0.7 : 0; shadow.material.uniforms.dark.value = dark ? 0 : 0.34; };
 
-  return { scene, camera, glass: glass.material.uniforms, furnish,
+  // The metal's shader has to know what it reflects, so that's drawn first, and three.js makes three shaders of its own to do it. Here they're asked
+  // for ahead of time, like all the others. (It keeps the last of them to itself. If a new version moves it, this only goes back to taking longer)
+  const prepare = async (stage) => { const { gl } = stage, was = new Set(gl.info.programs), into = film.wide; maker ??= new THREE.PMREMGenerator(gl); await stage.ask(room, room, camera, into); const box = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false })); await stage.ask(box, room, camera, into); if (maker._setSize && maker._allocateTargets) { maker._setSize(256); maker._allocateTargets().dispose(); const blur = new THREE.Mesh(maker._lodPlanes?.[0], maker._blurMaterial); if (maker._blurMaterial) await stage.ask(blur, room, camera, into); } return stage.built(gl.info.programs.filter((p) => !was.has(p))); };
+
+  return { scene, camera, glass: glass.material.uniforms, furnish, prepare,
     // where its middle is on the canvas and how big a hundredth is, in dots. The canvas: w by h
     place(x, y, unit, w, h) { const P = camera.projectionMatrix.elements, near = 100, far = 700; P.fill(0); P[0] = (2 * unit * FAR) / w; P[5] = (2 * unit * FAR) / h; P[8] = 1 - (2 * x) / w; P[9] = 1 - (2 * y) / h; P[10] = -(far + near) / (far - near); P[14] = (-2 * far * near) / (far - near); P[11] = -1; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); },
     // which way it's facing (-1 to 1 across and down), how far the focusing ring has been turned, and how far the whole thing has rolled

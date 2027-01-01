@@ -2,7 +2,7 @@
 // light it has for half an hour or so after sunset; the rest of the time it has Toronto's.
 import * as THREE from 'three';
 import { breath } from '../../engine/bits.js';
-import { blotches, cone, contact, cracks, dice, painted, pick, round, row, speckle, TREE, treeSize, wedge, ledge } from '../../engine/kit.js';
+import { blotches, cone, contact, cracks, dice, painted, pick, round, roller, row, speckle, TREE, treeSize, wedge, ledge } from '../../engine/kit.js';
 import { towers } from '../../engine/city.js';
 import { falling } from '../../engine/falling.js';
 import { glare } from '../../engine/glare.js';
@@ -13,7 +13,7 @@ import { grass, trees } from '../../engine/trees.js';
 const SODIUM = '#ff9a45', EVERY = 17, KERB = 0.13, FAR = 2.2; // a lamp every 17 m. FAR: this camera's looking across the city, so it sees further than a lens at knee height
 
 export async function blueHour() {
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.1, 1400), r = dice(11), light = daylight(scene, { clear: [90, 560], thick: [5, 60], shadow: 7 }), twice = (list, long) => [...list, ...list.map((q) => ({ ...q, x: q.x + long }))]; // once round is as wide as most windows see, so there are two of each
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.1, 1400), r = dice(11), light = await daylight(scene, { clear: [90, 560], thick: [5, 60], shadow: 7 }), twice = (list, long) => [...list, ...list.map((q) => ({ ...q, x: q.x + long }))]; // once round is as wide as most windows see, so there are two of each
 
   // ---- towers: [which, how far along, how far off, storeys tall, turned]
   const far = [[1, 0, -460, 33, 0.3], [0, 96, -520, 22, -0.2], [4, 176, -470, 27, 0.2], [2, 286, -500, 17, -0.1], [3, 420, -480, 24, 0.35], [0, 492, -450, 17, 0.12], [1, 580, -520, 34, -0.3], [4, 676, -460, 25, 0.1], [3, 770, -500, 23, -0.25], [2, 868, -510, 19, 0.2]], near = [[0, 36, -290, 20, 0.16], [2, 214, -262, 13, -0.12], [3, 396, -300, 21, 0.2]], stand = (long) => ([which, x, z, storeys, turn]) => ({ which, x, y: -3, z, storeys, turn, long: long * 2, back: long });
@@ -32,15 +32,15 @@ export async function blueHour() {
   const plane = new THREE.Group(), bead = (color, x) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.75, 8, 6), new THREE.MeshBasicMaterial({ color, fog: false })); m.position.x = x; plane.add(m); return m; }, white = bead('#ffffff', 3), red = bead('#ff2a2a', 0); scene.add(plane);
 
   // ---- ground
-  await breath(); const road = painted(1024, 1024, (x, w, h) => { x.fillStyle = '#5b5c5f'; x.fillRect(0, 0, w, h); blotches(x, w, h, 70, ['rgba(40,41,44,.35)', 'rgba(120,120,124,.22)', 'rgba(70,70,74,.3)'], 40, 210, 3); speckle(x, w, h, 62, 4); x.fillStyle = 'rgba(46,46,50,.45)'; x.fillRect(560, 210, 300, 190); x.strokeStyle = 'rgba(24,24,26,.6)'; x.lineWidth = 3; x.strokeRect(560, 210, 300, 190); cracks(x, w, h, 9, 'rgba(22,22,24,.8)', 9); }, { repeat: [30, 3] });
-  await breath(); const wet = painted(512, 512, (x, w, h) => { x.fillStyle = '#b4b4b4'; x.fillRect(0, 0, w, h); blotches(x, w, h, 26, ['rgba(70,70,70,.55)', 'rgba(110,110,110,.5)'], 40, 150, 21); speckle(x, w, h, 40, 5); }, { repeat: [30, 3], colour: false });
+  const road = await roller(1024, 1024, async (x, w, h) => { x.fillStyle = '#5b5c5f'; x.fillRect(0, 0, w, h); blotches(x, w, h, 70, ['rgba(40,41,44,.35)', 'rgba(120,120,124,.22)', 'rgba(70,70,74,.3)'], 40, 210, 3); await speckle(x, w, h, 62, 4); x.fillStyle = 'rgba(46,46,50,.45)'; x.fillRect(560, 210, 300, 190); x.strokeStyle = 'rgba(24,24,26,.6)'; x.lineWidth = 3; x.strokeRect(560, 210, 300, 190); cracks(x, w, h, 9, 'rgba(22,22,24,.8)', 9); }, { repeat: [30, 3] });
+  const wet = await roller(512, 512, async (x, w, h) => { x.fillStyle = '#b4b4b4'; x.fillRect(0, 0, w, h); blotches(x, w, h, 26, ['rgba(70,70,70,.55)', 'rgba(110,110,110,.5)'], 40, 150, 21); await speckle(x, w, h, 40, 5); }, { repeat: [30, 3], colour: false });
   const under = [], lay = (w, d, z, y, mat) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(20, y, z - d / 2); m.receiveShadow = true; scene.add(m); under.push(m); return m; };
   lay(180, 18, 16.7, 0, ground(new THREE.MeshStandardMaterial({ map: road, roughnessMap: wet, roughness: 0.85, bumpMap: road, bumpScale: 0.6 }), { hold: 0.5, shine: 1 }));
   const paint = painted(512, 64, (x) => { x.fillStyle = 'rgba(222,220,208,.92)'; x.fillRect(0, 12, 210, 40); x.globalCompositeOperation = 'destination-out'; scuffs(x, r, 512, 64); }, { repeat: [20, 1] }), line = lay(180, 0.14, 1.72, 0.004, ground(new THREE.MeshStandardMaterial({ map: paint, transparent: true, roughness: 0.7, depthWrite: false }), { hold: 0.5, shine: 0.6 })); line.renderOrder = 1;
-  await breath(); const slabs = painted(512, 512, (x, w, h) => { x.fillStyle = '#8f8d89'; x.fillRect(0, 0, w, h); blotches(x, w, h, 24, ['rgba(70,68,66,.3)', 'rgba(170,168,162,.25)'], 30, 140, 31); speckle(x, w, h, 40, 6); x.fillStyle = 'rgba(30,29,28,.85)'; x.fillRect(0, 0, 6, h); x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(6, 0, 3, h); }, { repeat: [120, 1] });
+  const slabs = await roller(512, 512, async (x, w, h) => { x.fillStyle = '#8f8d89'; x.fillRect(0, 0, w, h); blotches(x, w, h, 24, ['rgba(70,68,66,.3)', 'rgba(170,168,162,.25)'], 30, 140, 31); await speckle(x, w, h, 40, 6); x.fillStyle = 'rgba(30,29,28,.85)'; x.fillRect(0, 0, 6, h); x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(6, 0, 3, h); }, { repeat: [120, 1] });
   lay(180, 2.1, -1.5, KERB, ground(new THREE.MeshStandardMaterial({ map: slabs, roughness: 0.9 }), { hold: 0.85, shine: 0.7 }));
   const kerbMap = slabs.clone(); kerbMap.repeat.set(60, 0.12); const kerb = new THREE.Mesh(new THREE.BoxGeometry(180, KERB, 0.2), ground(new THREE.MeshStandardMaterial({ map: kerbMap, color: '#c9c6bf', roughness: 0.9 }), { hold: 0.3 })); kerb.position.set(20, KERB / 2, -1.4); kerb.receiveShadow = true; scene.add(kerb);
-  await breath(); const lawn = painted(512, 512, (x, w, h) => { x.fillStyle = '#5d7440'; x.fillRect(0, 0, w, h); blotches(x, w, h, 40, ['rgba(50,74,30,.4)', 'rgba(150,150,86,.28)'], 20, 120, 41); speckle(x, w, h, 60, 8); }, { repeat: [50, 40] }); lay(460, 420, -3.6, KERB - 0.02, haze(ground(new THREE.MeshLambertMaterial({ map: lawn, color: grass() })), FAR));
+  const lawn = await roller(512, 512, async (x, w, h) => { x.fillStyle = '#5d7440'; x.fillRect(0, 0, w, h); blotches(x, w, h, 40, ['rgba(50,74,30,.4)', 'rgba(150,150,86,.28)'], 20, 120, 41); await speckle(x, w, h, 60, 8); }, { repeat: [50, 40] }); lay(460, 420, -3.6, KERB - 0.02, haze(ground(new THREE.MeshLambertMaterial({ map: lawn, color: grass() })), FAR));
 
   // ---- a fence along the lawn: pickets passing is most of what tells you how fast he's going
   const rail = painted(256, 256, (x) => { x.fillStyle = '#10151d'; x.fillRect(0, 18, 256, 9); x.fillRect(0, 222, 256, 9); for (let i = 0; i < 8; i++) x.fillRect(i * 32 + 12, 0, 6, 256); }, { repeat: [90, 1] }), fence = new THREE.Mesh(new THREE.PlaneGeometry(180, 1.15), haze(new THREE.MeshLambertMaterial({ map: rail, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide }), FAR)); fence.position.set(20, KERB + 0.6, -7.6); scene.add(fence);

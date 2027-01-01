@@ -4,6 +4,7 @@
 // it, and it lays the course ahead: whatever he does the trick on, arriving over and over, just when he needs it.
 import * as THREE from 'three';
 import TAKES from '../skater/takes.json';
+import { breath } from './bits.js';
 import { HIM, TRICKS, open } from './files.js';
 import { glb } from './glb.js';
 
@@ -17,7 +18,7 @@ const FADE = 0.24, FRAME = 1 / 60, AHEAD = 3; // tricks laid out in front of him
 // other tricks: rest is a promise of those. Ask him for one before it's here, and he does it as soon as it is
 export function loadRider(progress) { // takes: what he can do, known at once. here: a promise of him
   const part = async (url, tell) => glb(await open(url, tell)), takes = structuredClone(TAKES); for (const t of Object.values(takes)) plan(t);
-  return { takes, here: part(HIM, progress).then((gltf) => { const him = new Rider(gltf, takes); him.rest = async () => him.learn((await part(TRICKS)).animations); return him; }) };
+  return { takes, here: part(HIM, progress).then((gltf) => { const him = new Rider(gltf, takes); him.rest = async () => { for (const clip of (await part(TRICKS)).animations) { him.learn([clip]); await breath(); } }; return him; }) };
 }
 
 // What the loop needs to know about a take. All times are seconds into it.
