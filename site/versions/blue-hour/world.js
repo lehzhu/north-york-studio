@@ -1,6 +1,7 @@
 // Blue hour: the drone film from down on the street, a plaza's sign beside it. It's named for the light in the film, and that's the
 // light it has for half an hour or so after sunset; the rest of the time it has Toronto's.
 import * as THREE from 'three';
+import { breath } from '../../engine/bits.js';
 import { blotches, cone, contact, cracks, dice, painted, pick, round, row, speckle, TREE, treeSize, wedge, ledge } from '../../engine/kit.js';
 import { towers } from '../../engine/city.js';
 import { falling } from '../../engine/falling.js';
@@ -11,15 +12,15 @@ import { grass, trees } from '../../engine/trees.js';
 
 const SODIUM = '#ff9a45', EVERY = 17, KERB = 0.13, FAR = 2.2; // a lamp every 17 m. FAR: this camera's looking across the city, so it sees further than a lens at knee height
 
-export async function blueHour(base) {
+export async function blueHour() {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.1, 1400), r = dice(11), light = daylight(scene, { clear: [90, 560], thick: [5, 60], shadow: 7 }), twice = (list, long) => [...list, ...list.map((q) => ({ ...q, x: q.x + long }))]; // once round is as wide as most windows see, so there are two of each
 
   // ---- towers: [which, how far along, how far off, storeys tall, turned]
   const far = [[1, 0, -460, 33, 0.3], [0, 96, -520, 22, -0.2], [4, 176, -470, 27, 0.2], [2, 286, -500, 17, -0.1], [3, 420, -480, 24, 0.35], [0, 492, -450, 17, 0.12], [1, 580, -520, 34, -0.3], [4, 676, -460, 25, 0.1], [3, 770, -500, 23, -0.25], [2, 868, -510, 19, 0.2]], near = [[0, 36, -290, 20, 0.16], [2, 214, -262, 13, -0.12], [3, 396, -300, 21, 0.2]], stand = (long) => ([which, x, z, storeys, turn]) => ({ which, x, y: -3, z, storeys, turn, long: long * 2, back: long });
-  const city = towers().make([...twice(far.map(stand(960)), 960), ...twice(near.map(stand(560)), 560)], FAR); scene.add(city);
+  const city = (await towers()).make([...twice(far.map(stand(960)), 960), ...twice(near.map(stand(560)), 560)], FAR); scene.add(city);
 
   // ---- trees: a bank of them under the towers, then nearer ones
-  const wood = trees(base, FAR, 1.3), bank = [], street = []; for (let i = 0; i < 84; i++) { const s = 1.05 + r() * 1.05; bank.push({ x: i * 3.95 + r() * 3, y: -2.2 - r() * 1.6, z: -84 - r() * 60, ...treeSize(s), frame: TREE(Math.floor(r() * 4)), flip: r() < 0.5, tint: pick(r, ['#ffffff', '#e9efe2', '#dfe8dc']) }); }
+  const wood = await trees(FAR, 1.3), bank = [], street = []; for (let i = 0; i < 84; i++) { const s = 1.05 + r() * 1.05; bank.push({ x: i * 3.95 + r() * 3, y: -2.2 - r() * 1.6, z: -84 - r() * 60, ...treeSize(s), frame: TREE(Math.floor(r() * 4)), flip: r() < 0.5, tint: pick(r, ['#ffffff', '#e9efe2', '#dfe8dc']) }); }
   for (const at of [4, 13, 30, 58, 66, 79, 108, 131, 139, 150]) { const s = 0.72 + r() * 0.5; street.push({ x: at + r() * 3, y: -0.35, z: -19 - r() * 20, ...treeSize(s), frame: TREE(Math.floor(r() * 4)), flip: r() < 0.5, tint: pick(r, ['#ffffff', '#eef3e4']) }); }
   const hedge = wood.make(bank, 334, 120), grove = wood.make(street, 168, 48); scene.add(hedge, grove);
 
@@ -31,26 +32,26 @@ export async function blueHour(base) {
   const plane = new THREE.Group(), bead = (color, x) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.75, 8, 6), new THREE.MeshBasicMaterial({ color, fog: false })); m.position.x = x; plane.add(m); return m; }, white = bead('#ffffff', 3), red = bead('#ff2a2a', 0); scene.add(plane);
 
   // ---- ground
-  const road = painted(1024, 1024, (x, w, h) => { x.fillStyle = '#5b5c5f'; x.fillRect(0, 0, w, h); blotches(x, w, h, 70, ['rgba(40,41,44,.35)', 'rgba(120,120,124,.22)', 'rgba(70,70,74,.3)'], 40, 210, 3); speckle(x, w, h, 62, 4); x.fillStyle = 'rgba(46,46,50,.45)'; x.fillRect(560, 210, 300, 190); x.strokeStyle = 'rgba(24,24,26,.6)'; x.lineWidth = 3; x.strokeRect(560, 210, 300, 190); cracks(x, w, h, 9, 'rgba(22,22,24,.8)', 9); }, { repeat: [30, 3] });
-  const wet = painted(512, 512, (x, w, h) => { x.fillStyle = '#b4b4b4'; x.fillRect(0, 0, w, h); blotches(x, w, h, 26, ['rgba(70,70,70,.55)', 'rgba(110,110,110,.5)'], 40, 150, 21); speckle(x, w, h, 40, 5); }, { repeat: [30, 3], colour: false });
+  await breath(); const road = painted(1024, 1024, (x, w, h) => { x.fillStyle = '#5b5c5f'; x.fillRect(0, 0, w, h); blotches(x, w, h, 70, ['rgba(40,41,44,.35)', 'rgba(120,120,124,.22)', 'rgba(70,70,74,.3)'], 40, 210, 3); speckle(x, w, h, 62, 4); x.fillStyle = 'rgba(46,46,50,.45)'; x.fillRect(560, 210, 300, 190); x.strokeStyle = 'rgba(24,24,26,.6)'; x.lineWidth = 3; x.strokeRect(560, 210, 300, 190); cracks(x, w, h, 9, 'rgba(22,22,24,.8)', 9); }, { repeat: [30, 3] });
+  await breath(); const wet = painted(512, 512, (x, w, h) => { x.fillStyle = '#b4b4b4'; x.fillRect(0, 0, w, h); blotches(x, w, h, 26, ['rgba(70,70,70,.55)', 'rgba(110,110,110,.5)'], 40, 150, 21); speckle(x, w, h, 40, 5); }, { repeat: [30, 3], colour: false });
   const under = [], lay = (w, d, z, y, mat) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(20, y, z - d / 2); m.receiveShadow = true; scene.add(m); under.push(m); return m; };
   lay(180, 18, 16.7, 0, ground(new THREE.MeshStandardMaterial({ map: road, roughnessMap: wet, roughness: 0.85, bumpMap: road, bumpScale: 0.6 }), { hold: 0.5, shine: 1 }));
   const paint = painted(512, 64, (x) => { x.fillStyle = 'rgba(222,220,208,.92)'; x.fillRect(0, 12, 210, 40); x.globalCompositeOperation = 'destination-out'; scuffs(x, r, 512, 64); }, { repeat: [20, 1] }), line = lay(180, 0.14, 1.72, 0.004, ground(new THREE.MeshStandardMaterial({ map: paint, transparent: true, roughness: 0.7, depthWrite: false }), { hold: 0.5, shine: 0.6 })); line.renderOrder = 1;
-  const slabs = painted(512, 512, (x, w, h) => { x.fillStyle = '#8f8d89'; x.fillRect(0, 0, w, h); blotches(x, w, h, 24, ['rgba(70,68,66,.3)', 'rgba(170,168,162,.25)'], 30, 140, 31); speckle(x, w, h, 40, 6); x.fillStyle = 'rgba(30,29,28,.85)'; x.fillRect(0, 0, 6, h); x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(6, 0, 3, h); }, { repeat: [120, 1] });
+  await breath(); const slabs = painted(512, 512, (x, w, h) => { x.fillStyle = '#8f8d89'; x.fillRect(0, 0, w, h); blotches(x, w, h, 24, ['rgba(70,68,66,.3)', 'rgba(170,168,162,.25)'], 30, 140, 31); speckle(x, w, h, 40, 6); x.fillStyle = 'rgba(30,29,28,.85)'; x.fillRect(0, 0, 6, h); x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(6, 0, 3, h); }, { repeat: [120, 1] });
   lay(180, 2.1, -1.5, KERB, ground(new THREE.MeshStandardMaterial({ map: slabs, roughness: 0.9 }), { hold: 0.85, shine: 0.7 }));
   const kerbMap = slabs.clone(); kerbMap.repeat.set(60, 0.12); const kerb = new THREE.Mesh(new THREE.BoxGeometry(180, KERB, 0.2), ground(new THREE.MeshStandardMaterial({ map: kerbMap, color: '#c9c6bf', roughness: 0.9 }), { hold: 0.3 })); kerb.position.set(20, KERB / 2, -1.4); kerb.receiveShadow = true; scene.add(kerb);
-  const lawn = painted(512, 512, (x, w, h) => { x.fillStyle = '#5d7440'; x.fillRect(0, 0, w, h); blotches(x, w, h, 40, ['rgba(50,74,30,.4)', 'rgba(150,150,86,.28)'], 20, 120, 41); speckle(x, w, h, 60, 8); }, { repeat: [50, 40] }); lay(460, 420, -3.6, KERB - 0.02, haze(ground(new THREE.MeshLambertMaterial({ map: lawn, color: grass() })), FAR));
+  await breath(); const lawn = painted(512, 512, (x, w, h) => { x.fillStyle = '#5d7440'; x.fillRect(0, 0, w, h); blotches(x, w, h, 40, ['rgba(50,74,30,.4)', 'rgba(150,150,86,.28)'], 20, 120, 41); speckle(x, w, h, 60, 8); }, { repeat: [50, 40] }); lay(460, 420, -3.6, KERB - 0.02, haze(ground(new THREE.MeshLambertMaterial({ map: lawn, color: grass() })), FAR));
 
   // ---- a fence along the lawn: pickets passing is most of what tells you how fast he's going
   const rail = painted(256, 256, (x) => { x.fillStyle = '#10151d'; x.fillRect(0, 18, 256, 9); x.fillRect(0, 222, 256, 9); for (let i = 0; i < 8; i++) x.fillRect(i * 32 + 12, 0, 6, 256); }, { repeat: [90, 1] }), fence = new THREE.Mesh(new THREE.PlaneGeometry(180, 1.15), haze(new THREE.MeshLambertMaterial({ map: rail, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide }), FAR)); fence.position.set(20, KERB + 0.6, -7.6); scene.add(fence);
 
   // ---- street lamps. The three nearest really shine, with shadows. Others further off across the lawn light the grass and the trees
-  const steel = haze(new THREE.MeshStandardMaterial({ color: '#4a535e', roughness: 0.7, metalness: 0.2 }), FAR), bulb = haze(new THREE.MeshBasicMaterial({ color: '#000' }), FAR * 0.5), shaft = (h) => new THREE.CylinderGeometry(0.05, 0.085, h, 10).translate(0, h / 2, 0);
+  await breath(); const steel = haze(new THREE.MeshStandardMaterial({ color: '#4a535e', roughness: 0.7, metalness: 0.2 }), FAR), bulb = haze(new THREE.MeshBasicMaterial({ color: '#000' }), FAR * 0.5), shaft = (h) => new THREE.CylinderGeometry(0.05, 0.085, h, 10).translate(0, h / 2, 0);
   const poles = row([[[shaft(8.4), new THREE.CylinderGeometry(0.045, 0.05, 3, 8).rotateX(Math.PI / 2 - 0.12).translate(0, 8.5, 1.45), new THREE.BoxGeometry(0.26, 0.13, 0.7).translate(0, 8.66, 3.05)], steel], [new THREE.BoxGeometry(0.2, 0.02, 0.5).translate(0, 8.585, 3.1), bulb]], Array.from({ length: 9 }, (_, i) => ({ x: i * EVERY, y: KERB, z: -3.95 })), { long: EVERY * 9, back: EVERY * 3 }); scene.add(poles);
   const spots = [0, 1, 2].map(() => { const l = new THREE.SpotLight(SODIUM, 0, 26, 0.92, 0.9, 1.9); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.camera.near = 2; l.shadow.camera.far = 13; l.shadow.bias = -0.0008; l.shadow.radius = 5; scene.add(l, l.target); return l; });
   const yard = [[8, -34, 1], [52, -46, 0.95], [88, -30, 1], [124, -50, 0.9]].map(([x, z, s]) => ({ x, y: 0, z, size: [1, s, 1], tall: s * 6.05, long: 150, back: 60 })), lamps = row([[[shaft(6.1), new THREE.BoxGeometry(0.09, 0.07, 0.95).translate(0, 6.12, 0.42), new THREE.BoxGeometry(0.26, 0.09, 0.5).translate(0, 6.12, 0.98)], steel], [new THREE.BoxGeometry(0.2, 0.02, 0.36).translate(0, 6.07, 1), bulb]], yard, {}); scene.add(lamps);
 
-  const shade = contact(0.75); scene.add(shade);
+  await breath(); const shade = contact(0.75); scene.add(shade);
   const glowing = new THREE.DirectionalLight('#ffe6bd', 0); glowing.position.set(7, 2.4, 5); scene.add(glowing, glowing.target); // the sign, which is a wall of lit plastic ten feet from him
   const weather = falling({ lo: [-12, 0, -16], hi: [16, 9, 6.6], drops: 2600, flakes: 3600 }), puddles = mirror(), film = glare(); scene.add(weather.group);
 
@@ -64,7 +65,7 @@ export async function blueHour(base) {
 
   const view = { x: 0, y: 1.12, z: 7.6, dots: 130, sway: 1, follow: 0.2 }; let rise = 0;
   return {
-    scene, camera, light, page: null, props, tee: '#f3f1ea',
+    scene, camera, light, page: null, props, tee: '#f3f1ea', passes: () => [[scene, camera, film.wide], ...film.passes, film.shown],
     // He keeps to the left, with the sign beside him. In a window too narrow for that, he has the top of it and the sign goes underneath
     size(w, h) {
       const wide = w / h, f = (deg) => Math.tan(THREE.MathUtils.degToRad(deg / 2)), beside = wide > 1.35; let up; view.follow = beside ? 0.2 : 0; view.sway = beside ? THREE.MathUtils.lerp(0.4, 1, THREE.MathUtils.smoothstep(wide, 1.35, 1.8)) : 0.5; if (beside) { camera.fov = 30; view.z = 7.6; view.x = f(30) * wide * view.z * 0.5; up = 0.12; } else { camera.fov = 44; view.z = 9.5; view.x = 0.25; up = -0.235; } camera.setViewOffset(w, h, 0, -h * up, w, h);

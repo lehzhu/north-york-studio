@@ -13,15 +13,26 @@
     <meta property="og:url" content="https://northyorkstudio.com/">
     <meta property="og:image" content="https://northyorkstudio.com/share.jpg">
     <meta name="twitter:card" content="summary_large_image">
+    <style>/* site/site.css */</style>
     <script>
-      // Two homepages that take turns. Your first visit is a coin toss; after that, whichever you didn't get last time.
-      // #blue-hour or #fisheye asks for one by name
-      (() => { const two = ["blue-hour", "fisheye"], ask = location.hash.slice(1); let last = null; try { last = localStorage.getItem("nys-look"); } catch { /* private window */ }
-        const look = two.includes(ask) ? ask : two.includes(last) ? two[1 - two.indexOf(last)] : two[Math.random() < 0.5 ? 0 : 1]; try { localStorage.setItem("nys-look", look); } catch { /* then every visit's a coin toss */ } document.documentElement.dataset.look = look;
-        // is it light out in Toronto? Near enough, for the colour of the page while the street's on its way
-        if (look !== "fisheye") { const [m, h, n] = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", month: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23" }).format(new Date()).match(/\d+/g).map(Number), rise = [7.8, 7.3, 7.4, 6.5, 5.9, 5.6, 5.8, 6.3, 6.9, 7.5, 7.1, 7.7][m - 1], set = [17, 17.8, 19.4, 20.1, 20.7, 21, 20.9, 20.3, 19.3, 18.4, 16.9, 16.7][m - 1];
-          if (h + n / 60 > rise && h + n / 60 < set) { document.documentElement.dataset.day = ""; document.querySelector('meta[name="theme-color"]').content = "#b9cbdd"; } return; }
-        let dark = null; try { dark = localStorage.getItem("nys-dark"); } catch { /* then it starts out white */ } if (dark) document.documentElement.dataset.dark = ""; document.querySelector('meta[name="theme-color"]').content = dark ? "#000000" : "#ffffff"; })();
+      // Settled before anything's drawn: which of the two homepages this is, whether it's light out, whether this is a phone. Then what this one
+      // needs is sent for all at once, the page first, so nothing has to arrive before the next thing is asked for
+      (() => {
+        const root = document.documentElement.dataset, tint = (c) => { document.querySelector('meta[name="theme-color"]').content = c; }, kept = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } }; // a private window keeps nothing
+        // They take turns. Your first visit is a coin toss; after that, whichever you didn't get last time. #blue-hour or #fisheye asks for one by name
+        const two = ["blue-hour", "fisheye"], ask = location.hash.slice(1), last = kept("nys-look"), look = (root.look = two.includes(ask) ? ask : two.includes(last) ? two[1 - two.indexOf(last)] : two[Math.random() < 0.5 ? 0 : 1]); kept("nys-look", look);
+        // Is it light out in Toronto? Near enough, for how the page looks while the street's on its way
+        const [m, d, h, n] = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23" }).format(new Date()).match(/\d+/g).map(Number), rise = [7.8, 7.3, 7.4, 6.5, 5.9, 5.6, 5.8, 6.3, 6.9, 7.5, 7.1, 7.7][m - 1], set = [17, 17.8, 19.4, 20.1, 20.7, 21, 20.9, 20.3, 19.3, 18.4, 16.9, 16.7][m - 1];
+        if (h + n / 60 > rise && h + n / 60 < set) { root.day = ""; tint("#b9cbdd"); }
+        if (look === "fisheye") { const dark = kept("nys-dark"); if (dark) root.dark = ""; tint(dark ? "#000000" : "#ffffff"); }
+        // A small screen gets lighter files, and so does anyone counting their data, or on a slow line
+        const line = navigator.connection; if (Math.min(screen.width, screen.height) < 600 || line?.saveData || /2g|3g/.test(line?.effectiveType)) root.phone = "";
+        const files = {}/* what the build called them */, mine = files[look]; if (!mine) return;
+        const sent = (window.nysSent = {}), get = ([href, as], soon) => { if (as === "fetch") { (sent[href] = fetch(href, { priority: "low" })).catch(() => {}); return; } // kept for site/engine/files.js to pick up. A preload would do, but Safari would fetch it again
+          const l = document.createElement("link"); l.rel = as === "script" ? "modulepreload" : "preload"; if (as !== "script") l.as = as; if (href.endsWith("avif")) l.type = "image/avif"; if (as !== "image") l.crossOrigin = ""; if (!soon) l.fetchPriority = "low"; l.href = href; document.head.append(l); };
+        for (const f of mine.page) get(f, true); if (location.pathname === "/") for (const f of [...mine.street, ...mine["phone" in root ? "phone" : "large"]]) if (!f[2] || (m * 100 + d >= 428 && m * 100 + d < 1108)) get(f); // straight to /curl? Then the street can wait. And there are only leaves from April to November (site/engine/trees.js)
+        window.nysNext = files[two[1 - two.indexOf(look)]];
+      })();
     </script>
     <script type="module" src="./site/main.js"></script>
   </head>

@@ -1,15 +1,14 @@
-import '@fontsource/special-elite/latin-400.css';
+import './letters.css';
 import './style.css';
 import { el, list, switches } from '../../app.js';
 import { CALLED } from '../../content.js';
-import { fisheye } from './world.js';
 
 const NS = 'http://www.w3.org/2000/svg', svg = (tag, props = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const k in props) e.setAttribute(k, props[k]); e.append(...kids); return e; };
 
 // A lens standing on a white page, or a black one, that turns to follow the cursor (lens.js). The list is typed round its edge. Point at
 // a name and the focusing ring turns until its red dot is beside it. Point at the top of the lens and it says what trick he's doing.
 export default {
-  id: 'fisheye', world: fisheye,
+  id: 'fisheye', world: () => import('./world.js').then((m) => m.fisheye),
   build(app, root) {
     // one unit is a hundredth of the lens's own box, which is 108 across
     const trick = svg('textPath', { href: '#rim', startOffset: '25%' }), ring = svg('g', { class: 'ring' }, svg('circle', { r: 51.3, class: 'grip' }), svg('circle', { r: 51.3, class: 'knurl' }), svg('circle', { cx: 51.3, r: 1.25, class: 'dot' }));

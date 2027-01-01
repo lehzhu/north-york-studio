@@ -1,11 +1,12 @@
-// node tools/takes/build.mjs [folder]   raw/ → public/skate/rider.glb (body, shoes, board, and every take as an animation) and
-// takes.json (how fast he's going, and what he's riding over)
+// node tools/takes/build.mjs [folder]   raw/ → site/skater/: him.bin (body, shoes, board, and the two takes he starts with), him-phone.bin
+// (the same, lighter), tricks.bin (the rest of the takes) and takes.json (how fast he's going, and what he's riding over). Each .bin is a
+// gzipped .glb: what's in one squeezes by a third again, and servers don't do it by themselves for a file like that
 import { NodeIO, Accessor } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { weld, simplify, prune, dedup, quantize, meshopt, resample, reorder } from '@gltf-transform/functions';
-import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer'; import sharp from 'sharp'; import { readFileSync, writeFileSync, statSync } from 'node:fs'; import { TAKES } from './takes.mjs'; import { polish, skeleton } from './polish.mjs';
+import { cloneDocument, weld, prune, dedup, quantize, resample, reorder } from '@gltf-transform/functions';
+import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer'; import sharp from 'sharp'; import { readFileSync, writeFileSync } from 'node:fs'; import { gzipSync } from 'node:zlib'; import { TAKES } from './takes.mjs'; import { polish, skeleton } from './polish.mjs';
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
-const RAW = new URL('./raw/', import.meta.url).pathname, OUT = process.argv[2] ? `${process.argv[2].replace(/\/$/, '')}/` : new URL('../../public/skate/', import.meta.url).pathname;
+const RAW = new URL('./raw/', import.meta.url).pathname, OUT = process.argv[2] ? `${process.argv[2].replace(/\/$/, '')}/` : new URL('../../site/skater/', import.meta.url).pathname;
 const doc = await io.read(RAW + 'skater.glb'), root = doc.getRoot(), node = (n) => root.listNodes().find((q) => q.getName() === n);
 
 // ---- body: no spare attributes, none of the scan's own sneakers (the game folds them away inside the skate shoes)
@@ -14,10 +15,10 @@ const body = node('char1'), prim = body.getMesh().listPrimitives()[0], joints = 
 { const J = prim.getAttribute('JOINTS_0'), W = prim.getAttribute('WEIGHTS_0'), I = prim.getIndices(), a = [], b = [], shod = new Uint8Array(J.getCount()); for (let i = 0; i < J.getCount(); i++) { J.getElement(i, a); W.getElement(i, b); let w = 0; for (let k = 0; k < 4; k++) if (feet.has(a[k])) w += b[k]; shod[i] = w > 0.97 ? 1 : 0; }
   const keep = []; for (let i = 0; i < I.getCount(); i += 3) { const t = [I.getScalar(i), I.getScalar(i + 1), I.getScalar(i + 2)]; if (!t.every((v) => shod[v])) keep.push(...t); } console.log('body', I.getCount() / 3, '→ without sneakers', keep.length / 3); prim.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(keep)).setBuffer(root.listBuffers()[0])); }
 await doc.transform(weld());
-const tris = (p) => p.getIndices().getCount() / 3, share = { Material_0: [22000, 0.004], shoe: [2200, 0.01], grip: [360, 0.004], ply: [420, 0.004], art: [360, 0.004], trucks: [1100, 0.02], wheel: [520, 0.02] };
-for (const m of root.listMeshes()) for (const p of m.listPrimitives()) { const n = p.getMaterial().getName(), [want, error] = share[n], was = tris(p), P = p.getAttribute('POSITION').getArray(), I = new Uint32Array(p.getIndices().getArray());
+const tris = (p) => p.getIndices().getCount() / 3, slim = (doc, share) => { for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) { const n = p.getMaterial().getName(), [want, error] = share[n], was = tris(p), P = p.getAttribute('POSITION').getArray(), I = new Uint32Array(p.getIndices().getArray());
   const attrs = ['NORMAL', 'TEXCOORD_0', 'COLOR_0'].map((s) => p.getAttribute(s)).filter(Boolean), size = attrs.reduce((s, a) => s + a.getElementSize(), 0), N = P.length / 3, A = new Float32Array(N * size), el = []; let o = 0; const w = []; for (const a of attrs) { const k = a.getElementSize(); for (let i = 0; i < N; i++) { a.getElement(i, el); for (let j = 0; j < k; j++) A[i * size + o + j] = el[j]; } for (let j = 0; j < k; j++) w.push(k === 2 ? 0.6 : 0.25); o += k; }
-  const [J] = MeshoptSimplifier.simplifyWithAttributes(I, new Float32Array(P), 3, A, size, w, null, want * 3, error); p.setIndices(doc.createAccessor().setType('SCALAR').setArray(N < 65536 ? new Uint16Array(J) : J).setBuffer(root.listBuffers()[0])); console.log(n, was, '→', J.length / 3); }
+  const [J] = MeshoptSimplifier.simplifyWithAttributes(I, new Float32Array(P), 3, A, size, w, null, want * 3, error); p.setIndices(doc.createAccessor().setType('SCALAR').setArray(N < 65536 ? new Uint16Array(J) : J).setBuffer(doc.getRoot().listBuffers()[0])); console.log(n, was, '→', J.length / 3); } };
+slim(doc, { Material_0: [22000, 0.004], shoe: [2200, 0.01], grip: [360, 0.004], ply: [420, 0.004], art: [360, 0.004], trucks: [1100, 0.02], wheel: [520, 0.02] });
 
 // ---- one picture: his colours, and in its alpha which of it is T-shirt, so the site can dress him
 { const mat = prim.getMaterial(), S = 1280, { data, info } = await sharp(Buffer.from(mat.getBaseColorTexture().getImage())).resize(S, S).removeAlpha().raw().toBuffer({ resolveWithObject: true }), n = S * S, mask = Buffer.alloc(n); let sum = [0, 0, 0], c = 0;
@@ -55,6 +56,15 @@ for (const t of TAKES) {
   const grind = raw.info.slice(a, b + 1).map((q) => q[2]), air = raw.info.slice(a, b + 1).map((q) => q[1]), runs = (L) => { const o = []; let s = -1; L.forEach((q, i) => { if (q && s < 0) s = i; if (!q && s >= 0) { o.push([r3(s / 60), r3(i / 60)]); s = -1; } }); if (s >= 0) o.push([r3(s / 60), r3(L.length / 60)]); return o; };
   meta[t.name] = { long: r3((F.length - 1) / 60), v, ...(runs(air).length && { air: runs(air) }), ...(runs(grind).length && { grind: runs(grind) }), top: r3(Math.max(...F.map((f) => f[1]))), ...(raw.rails?.length && { rail: { from: r3(raw.rails[0].a[2] * pace - z0), to: r3(raw.rails[0].b[2] * pace - z0), y: raw.rails[0].a[1] } }), ...(t.ramp && { ramp: { from: r3(t.ramp[0] * pace - z0), long: r3(t.ramp[1] * pace), high: t.ramp[2] } }), ...(t.loop && { loop: 1 }) };
 }
-await doc.transform(resample({ tolerance: 0.0004 }), prune({ keepAttributes: true }), dedup(), reorder({ encoder: MeshoptEncoder }), quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 12, quantizeWeight: 8 }));
-{ const { EXTMeshoptCompression } = await import('@gltf-transform/extensions'); doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER }); }
-await io.write(OUT + 'rider.glb', doc); writeFileSync(OUT + 'takes.json', JSON.stringify(meta)); console.log('rider.glb', (statSync(OUT + 'rider.glb').size / 1024).toFixed(0), 'KB; takes.json', (statSync(OUT + 'takes.json').size / 1024).toFixed(0), 'KB;', Object.entries(meta).map(([k, m]) => `${k} ${m.long}s`).join(', '));
+
+// ---- three files
+const START = ['push1', 'kickflip'], { EXTMeshoptCompression } = await import('@gltf-transform/extensions'); let total = 0;
+async function write(name, change) {
+  const d = cloneDocument(doc), r = d.getRoot(); await change(d, r); await d.transform(resample({ tolerance: 0.0004 }), prune({ keepAttributes: true, keepLeaves: true }), dedup(), reorder({ encoder: MeshoptEncoder }), quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 12, quantizeWeight: 8 }));
+  d.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER }); const glb = Buffer.from(await io.writeBinary(d)), bin = gzipSync(glb, { level: 9 }); writeFileSync(`${OUT}${name}.bin`, bin); total += bin.length; console.log(`${name}.bin`, (bin.length / 1024).toFixed(0), 'KB, opens out to', (glb.length / 1024).toFixed(0));
+}
+const only = (r, keep) => { for (const a of r.listAnimations()) if (!keep(a.getName())) { for (const c of a.listChannels()) c.dispose(); for (const s of a.listSamplers()) s.dispose(); a.dispose(); } };
+await write('him', (d, r) => only(r, (n) => START.includes(n)));
+await write('him-phone', async (d, r) => { only(r, (n) => START.includes(n)); slim(d, { skater: [7000, 0.012], shoe: [900, 0.03], grip: [220, 0.01], ply: [260, 0.01], art: [220, 0.01], trucks: [520, 0.05], wheel: [260, 0.04] }); for (const t of r.listTextures()) t.setImage(await sharp(Buffer.from(t.getImage())).resize(640, 640, { kernel: 'lanczos3' }).webp({ quality: 74, alphaQuality: 50, effort: 6 }).toBuffer()); });
+await write('tricks', (d, r) => { only(r, (n) => !START.includes(n)); for (const list of [r.listMeshes(), r.listSkins(), r.listMaterials(), r.listTextures()]) for (const q of list) q.dispose(); for (const e of r.listExtensionsUsed()) e.dispose(); }); // only the joints, and how they move
+writeFileSync(OUT + 'takes.json', JSON.stringify(meta)); console.log('in all', (total / 1024).toFixed(0), 'KB;', Object.entries(meta).map(([k, m]) => `${k} ${m.long}s`).join(', '));

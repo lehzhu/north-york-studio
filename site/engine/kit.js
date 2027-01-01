@@ -3,17 +3,28 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-export const dice = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-export const pick = (r, list) => list[Math.floor(r() * list.length)];
+import { dice, pick } from './bits.js';
+export { dice, pick };
 
+// Every surface there is, so each can be handed to the graphics card in a moment of its own (stage.js), and the pictures still on their way
+export const surfaces = new Set(), coming = [];
+export const surface = (t, colour = true) => { if (colour) t.colorSpace = THREE.SRGBColorSpace; surfaces.add(t); return t; };
 export function painted(w, h, draw, { repeat = null, colour = true, sharp = 8 } = {}) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); if (colour) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = sharp; if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); } return t;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d', { willReadFrequently: true }), w, h); const t = surface(new THREE.CanvasTexture(c), colour); t.anisotropy = sharp; if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); } return t; // read back at once by speckle, so it's better off not on the graphics card
 }
-export const image = (src, { repeat = false } = {}) => { const t = new THREE.TextureLoader().load(src); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (repeat) t.wrapS = THREE.MirroredRepeatWrapping; return t; };
+// files: the same picture a few ways, best first, for browsers that can't open the best. Used in more than one place? Ask for that many
+export function image(files, many = 1) {
+  const list = Array.from({ length: many }, () => new THREE.Texture()); for (const t of list) { t.source = list[0].source; surface(t).anisotropy = 8; }
+  coming.push((async () => { for (const src of files) { const i = new Image(); i.src = src; try { await i.decode(); } catch { continue; } list[0].image = i; for (const t of list) t.needsUpdate = true; return; } })()); return many > 1 ? list : list[0];
+}
 
-export function speckle(x, w, h, amount, seed = 1) { const r = dice(seed), d = x.getImageData(0, 0, w, h), p = d.data; for (let i = 0; i < p.length; i += 4) { const v = (r() - 0.5) * amount; p[i] += v; p[i + 1] += v; p[i + 2] += v; } x.putImageData(d, 0, 0); }
-// something soft and round, everywhere at once, joining up at the edges
-export function blotches(x, w, h, n, colours, r0, r1, seed) { const r = dice(seed); for (let i = 0; i < n; i++) { const a = r() * w, b = r() * h, q = r0 + r() * (r1 - r0), c = pick(r, colours); for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { if (a + dx + q < 0 || a + dx - q > w || b + dy + q < 0 || b + dy - q > h) continue; const g = x.createRadialGradient(a + dx, b + dy, 0, a + dx, b + dy, q); g.addColorStop(0, c); g.addColorStop(1, c.replace(/[\d.]+\)$/, '0)')); x.fillStyle = g; x.fillRect(a + dx - q, b + dy - q, q * 2, q * 2); } } }
+export function speckle(x, w, h, amount, seed = 1) { const d = x.getImageData(0, 0, w, h), p = d.data; let s = Math.imul(seed + 1, 0x9e3779b1) | 1, i = 0; while (i < p.length) { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; for (let k = 0; k < 32; k += 8, i += 4) { const v = (((s >>> k) & 255) / 255 - 0.5) * amount; p[i] += v; p[i + 1] += v; p[i + 2] += v; } } x.putImageData(d, 0, 0); } // four dots to a throw
+// something soft and round, everywhere at once, joining up at the edges. Nobody can tell that it's painted a quarter of the size and spread out
+export function blotches(x, w, h, n, colours, r0, r1, seed) {
+  const r = dice(seed), y = Object.assign(document.createElement('canvas'), { width: w / 4, height: h / 4 }).getContext('2d', { willReadFrequently: true }); y.scale(0.25, 0.25);
+  for (let i = 0; i < n; i++) { const a = r() * w, b = r() * h, q = r0 + r() * (r1 - r0), c = pick(r, colours); for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { if (a + dx + q < 0 || a + dx - q > w || b + dy + q < 0 || b + dy - q > h) continue; const g = y.createRadialGradient(a + dx, b + dy, 0, a + dx, b + dy, q); g.addColorStop(0, c); g.addColorStop(1, c.replace(/[\d.]+\)$/, '0)')); y.fillStyle = g; y.fillRect(a + dx - q, b + dy - q, q * 2, q * 2); } }
+  x.drawImage(y.canvas, 0, 0, w, h);
+}
 export function cracks(x, w, h, n, colour, seed) { const r = dice(seed); x.strokeStyle = colour; for (let i = 0; i < n; i++) { let a = r() * w, b = r() * h, t = r() * 6.28; x.lineWidth = 0.7 + r() * 1.6; x.beginPath(); x.moveTo(a, b); for (let k = 0; k < 14 + r() * 20; k++) { t += (r() - 0.5) * 1.1; a += Math.cos(t) * 14; b += Math.sin(t) * 14; x.lineTo(a, b); } x.stroke(); } }
 
 // ---- things standing along the road, coming round again. long: how far apart the same thing is from itself. behind: how far

@@ -1,14 +1,11 @@
 // What both versions share: the canvas, the skater, the music, and what happens when you point at something.
 import { byId, ITEMS } from './content.js';
-import { board } from './engine/boards.js';
-import { loadRider } from './engine/rider.js';
 import { parallax } from './engine/parallax.js';
 import { sound } from './engine/sound.js';
-import { Stage } from './engine/stage.js';
 import { SKIES, TIMES, toronto } from './engine/toronto.js';
 
 export function createApp({ base, canvas, music, smooth }) { // smooth: whether anything's drawn straight onto the canvas that has edges
-  const listeners = new Set(), lean = parallax(), audio = sound(music), air = toronto(new URL('weather.json', base).href), touch = matchMedia('(hover: none)'); let stage = null, rider = null, pointed = null, picked = null, soon = 0, ready = null, brush = 0;
+  const listeners = new Set(), lean = parallax(), audio = sound(music), air = toronto(new URL('weather.json', base).href), touch = matchMedia('(hover: none)'); let stage = null, rider = null, pointed = null, picked = null, soon = 0, ready = null, brush = 0; // the stage and the rider come later: three.js is most of the download, and the page doesn't wait for it
   const tell = (what, data) => { for (const f of listeners) f(what, data); };
   const app = {
     base, canvas, audio, lean, air, held: false, open: () => false, get pointed() { return pointed; }, get picked() { return picked; }, get stage() { return stage; }, get rider() { return rider; }, get paused() { return !!stage?.paused; },
@@ -16,24 +13,29 @@ export function createApp({ base, canvas, music, smooth }) { // smooth: whether 
     // The mouse is on something, or has just left it. The name answers at once. He changes trick if you stay a moment, so crossing
     // the list on your way somewhere doesn't set him off, and he keeps at it after you've gone
     point(id) { const item = byId[id] ?? null; if (item === pointed) return; pointed = item; tell('point', item); clearTimeout(soon); if (item && item !== picked) soon = setTimeout(() => app.pick(id), 80); },
-    pick(id, how) { const item = byId[id]; if (!item) return; picked = item; tell('pick', item); if (stage?.still) app.paint(); else if (stage) rider.loop(item.trick, how); },
+    pick(id, how) { const item = byId[id]; if (!item) return; picked = item; tell('pick', item); if (stage?.still) app.paint(); else rider?.loop(item.trick, how); },
     pause(want = !(stage?.paused || stage?.still)) { if (!stage) return; if (stage.still) { if (want) return; stage.sure = true; app.limit('light'); stage.crisp(false); } stage.paused = want; tell('pause', want); }, // pressing play on a picture sets it going, whatever the machine makes of it
     // The menu's open, so nobody's watching him: he waits
     rest(on) { if (stage) stage.rest = on; },
     // Another time of day, or weather, has been saved. It's got ready under a picture of how it was, and what comes back lifts that off.
     // Never quicker than the loading sign takes to be seen
-    async weather(want) { if (!stage) return async () => {}; stage.rest = true; const [lift] = await Promise.all([stage.under(() => { air.set(want); air.jump(); }), new Promise((r) => setTimeout(r, 500))]); return lift; },
+    async weather(want) { if (!stage?.up) { air.set(want); air.jump(); return async () => {}; } stage.rest = true; const [lift] = await Promise.all([stage.under(() => { air.set(want); air.jump(); }), new Promise((r) => setTimeout(r, 500))]); return lift; },
     // Less is asked of a machine that can't keep up (stage.js)
     limit(tier) { stage.tier = tier; stage.still = tier === 'still'; air.plain = tier !== 'full'; if (air.plain) { air.set(); air.jump(); } tell('limit', tier); tell('pause', stage.still || stage.paused); if (stage.still) { stage.crisp(); app.paint(); } },
     paint() { clearTimeout(brush); brush = setTimeout(() => { if (stage.still && !stage.held) stage.picture((picked ?? ITEMS[0]).trick); }, 30); }, // the picture, of whatever he's been asked for. The name you're pointing at lights up first
-    async show(make) { const [world] = await Promise.all([make(base), app.ready, air.ready]); rider.tee.value.set(world.tee ?? '#f3f1ea'); stage.show(world); return world; }, // make: builds the version's world
+    // make: sends for the version's street and builds it. page: what its page gave back
+    async show(make, page) {
+      const [build, { board, him }] = await Promise.all([make(), app.ready]), world = await build();
+      const here = Promise.all([him.here, air.ready]).then(([r]) => { r.tee.value.set(world.tee ?? '#f3f1ea'); r.ride(board()); return r; }); here.catch(() => {}); await stage.show(world, { takes: him.takes, here }, page); rider.rest().then(() => { if (stage.still) app.paint(); }, () => {}); return world;
+    },
   };
   // No mouse to point with? Then he goes through the list himself, twice round each. A tap opens one, like any link
-  const tour = (_, count) => { if (!touch.matches || count < (picked ? 2 : 1)) return; const next = ITEMS[(ITEMS.indexOf(picked) + 1) % ITEMS.length]; pointed = next; tell('point', next); app.pick(next.id, { patience: true }); };
+  const tour = (_, count) => { if (!touch.matches || rider.wait || count < (picked ? 2 : 1)) return; const next = ITEMS[(ITEMS.indexOf(picked) + 1) % ITEMS.length]; pointed = next; tell('point', next); app.pick(next.id, { patience: true }); };
+  // him: what he can do, and a promise of himself, because the street can get on without him for a while (rider.js)
   const fetching = async () => { try {
-    rider = await loadRider(`${base}skate/`, (got, all) => tell('loading', all ? Math.min(1, got / all) : null)); rider.ride(board()); stage = new Stage(canvas, { rider, lean, air, smooth }); stage.limit = app.limit; stage.hold(app.held);
-    rider.on.trick = (name) => tell('trick', name); rider.on.done = tour; if (picked) app.pick(picked.id); tell('ready'); } catch (e) { tell('flat'); throw e; }
-  }; Object.defineProperty(app, 'ready', { get() { if (!ready) { ready = fetching(); ready.catch(() => {}); } return ready; } }); // he's sent for the first time anyone asks
+    const { Stage, board, loadRider } = await import('./engine/index.js'); stage = new Stage(canvas, { lean, air, smooth }); stage.limit = app.limit; stage.hold(app.held);
+    const him = loadRider((got, all) => tell('loading', got / all)); him.here.then((r) => { rider = r; r.on.trick = (name) => tell('trick', name); r.on.done = tour; if (picked) app.pick(picked.id); tell('ready'); }, () => tell('flat')); return { board, him };
+  } catch (e) { tell('flat'); throw e; } }; Object.defineProperty(app, 'ready', { get() { if (!ready) { ready = fetching(); ready.catch(() => {}); } return ready; } }); // he's sent for the first time anyone asks
   return app;
 }
 

@@ -1,11 +1,29 @@
+/* What both versions share. It's written into the page itself (vite.config.mjs), so there's something to see as soon as that arrives: the
+   street, out of focus until it's really there. Those pictures are a few hundred bytes each and go in with it (tools/first.mjs). */
+html, body { margin: 0; height: 100%; overflow: hidden; background: #10213f; }
+html[data-day], html[data-day] body { background: #b9cbdd; }
+html[data-look="fisheye"], html[data-look="fisheye"] body { background: #fff; }
+html[data-look="fisheye"][data-dark], html[data-look="fisheye"][data-dark] body { background: #000; }
+#site { position: relative; height: 100%; overflow: hidden; overflow: clip; container: site / size; } /* clip, not hidden: bringing something into view mustn't be able to shove the page about */
+#site::before { content: ""; position: absolute; inset: -5%; background: var(--soon) center / 100% 100%; filter: blur(12px); }
+html[data-look="blue-hour"] { --soon: url(first/blue-hour-night-wide.webp); }
+html[data-look="blue-hour"][data-day] { --soon: url(first/blue-hour-day-wide.webp); }
+@media (max-aspect-ratio: 27/20) {
+  html[data-look="blue-hour"] { --soon: url(first/blue-hour-night-tall.webp); }
+  html[data-look="blue-hour"][data-day] { --soon: url(first/blue-hour-day-tall.webp); }
+}
+html[data-look="fisheye"] { --soon: url(first/fisheye-night.webp); }
+html[data-look="fisheye"][data-day] { --soon: url(first/fisheye-day.webp); }
+html[data-look="fisheye"] #site::before { --r: min(44.5cqh, 30cqw); inset: auto; left: calc(26.8cqw - var(--r)); top: calc(50cqh - var(--r)); width: calc(2 * var(--r)); height: calc(2 * var(--r)); border-radius: 50%; filter: blur(8px); }
+@media (max-aspect-ratio: 23/20) { html[data-look="fisheye"] #site::before { --r: 21.5cqh; left: calc(50cqw - var(--r)); top: 2cqh; } }
+#site.there:not(.flat)::before { display: none; } /* it's behind the real one by now */
 @layer base {
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #10213f; } html[data-day], html[data-day] body { background: #b9cbdd; } html[data-look="fisheye"], html[data-look="fisheye"] body { background: #fff; } html[data-look="fisheye"][data-dark], html[data-look="fisheye"][data-dark] body { background: #000; }
   body { -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
-  #site { position: relative; height: 100%; overflow: clip; container: site / size; } /* clip, not hidden: bringing something into view mustn't be able to shove the page about */
   #world, .veil { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } #world { transition: opacity .5s; }
   #site.changing #world, #site.flat #world { opacity: 0; transition: none; }
   .page { position: absolute; inset: 0; }
   .page.dressing > :not(.wait, .inside) { visibility: hidden; } /* until its lettering has arrived */
+  .wait { position: absolute; margin: 0; white-space: nowrap; color: #fff; text-shadow: 0 0 3px rgb(0 0 0 / .6), 0 1px 12px rgb(0 0 0 / .7); animation: late .4s 2.5s both; } /* only if it's taking a while */
   .item { color: inherit; text-decoration: none; -webkit-touch-callout: none; }
 
   /* a project, open over the street: a bar, and its own site in the room under it */
@@ -27,4 +45,4 @@
     svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; } &[data-sign="pause"] svg { stroke-width: 3; } &[data-sign="play"] svg { fill: currentColor; } &:focus-visible { outline: 2px solid; outline-offset: -4px; } }
 }
 @layer base { @container site (max-height: 470px) { .inside { --bar: 36px; } } }
-@keyframes round { to { transform: rotate(1turn); } }
+@keyframes round { to { transform: rotate(1turn); } } @keyframes late { from { opacity: 0; } }

@@ -1,0 +1,13 @@
+/* The sign's lettering: a few letters of each (tools/letters.py), so small that they're built into this file and are here as soon as it is */
+@font-face { font-family: "Archivo Expanded"; font-weight: 900; font-display: block; src: url(../../letters/skate.woff2) format("woff2"); }
+@font-face { font-family: "Besley"; font-weight: 800; font-display: block; src: url(../../letters/curl.woff2) format("woff2"); }
+@font-face { font-family: "Alfa Slab One"; font-weight: 400; font-display: block; src: url(../../letters/shuffle.woff2) format("woff2"); }
+@font-face { font-family: "Grenze Gotisch"; font-weight: 700; font-display: block; src: url(../../letters/magic.woff2) format("woff2"); }
+@font-face { font-family: "Overpass"; font-weight: 900; font-display: block; src: url(../../letters/desert.woff2) format("woff2"); }
+@font-face { font-family: "Michroma"; font-weight: 400; font-display: block; src: url(../../letters/ranger.woff2) format("woff2"); }
+@font-face { font-family: "Anton"; font-weight: 400; font-display: block; src: url(../../letters/gym.woff2) format("woff2"); }
+@font-face { font-family: "Racing Sans One"; font-weight: 400; font-display: block; src: url(../../letters/wiz.woff2) format("woff2"); }
+@font-face { font-family: "Young Serif"; font-weight: 400; font-display: block; src: url(../../letters/reviews.woff2) format("woff2"); }
+@font-face { font-family: "Yellowtail"; font-weight: 400; font-display: block; src: url(../../letters/leon.woff2) format("woff2"); }
+/* and for everything else, the weather card mostly */
+@font-face { font-family: "Overpass"; font-weight: 600; font-display: swap; src: url(../../letters/overpass-600.woff2) format("woff2"); }

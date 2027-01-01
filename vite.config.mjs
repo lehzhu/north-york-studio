@@ -1,4 +1,4 @@
-import { cpSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import { ITEMS } from "./site/content.js";
@@ -23,6 +23,25 @@ const plain = {
       </div>
     </noscript>`);
   }
+};
+
+// What the homepage looks like before any of it has loaded goes into the HTML itself: site/site.css, and its little pictures. So does a list
+// of what each of the two versions is made of, by the names the build gave them, so they can all be sent for at once (see home.html)
+const first = {
+  name: "nys-first",
+  transformIndexHtml: { order: "pre", handler(html, { filename }) { return filename.endsWith("home.html") ? html.replace("/* site/site.css */", () => readFileSync(resolve(import.meta.dirname, "site/site.css"), "utf8").replaceAll("url(first/", "url(./site/first/")) : html; } }
+};
+const files = {
+  name: "nys-files",
+  transformIndexHtml: { order: "post", handler(html, { filename, bundle }) {
+    if (!bundle || !filename.endsWith("home.html")) return html;
+    const all = Object.values(bundle), chunk = (id) => all.find((c) => c.type === "chunk" && c.facadeModuleId?.endsWith(id)), needs = (c, seen = new Set()) => { if (!seen.has(c)) { seen.add(c); for (const i of c.imports) needs(bundle[i], seen); } return seen; };
+    const asset = (name) => { const a = all.find((q) => q.type === "asset" && q.originalFileNames?.some((n) => n.endsWith(name))); if (!a) throw new Error(`nothing in the build came from ${name}`); return [`/${a.fileName}`, name.endsWith(".bin") ? "fetch" : "image"]; }, here = needs(chunk("site/main.js") ?? chunk("home.html"));
+    const list = (chunks) => { const out = [], css = new Set(); for (const c of chunks) if (!here.has(c)) { out.push([`/${c.fileName}`, "script"]); for (const f of c.viteMetadata.importedCss) css.add(f); } return [...[...css].map((f) => [`/${f}`, "style"]), ...out]; };
+    const made = Object.fromEntries(["blue-hour", "fisheye"].map((look) => { const page = needs(chunk(`versions/${look}/index.js`)), street = [...needs(chunk("site/engine/index.js")), ...needs(chunk(`versions/${look}/world.js`))].filter((c, i, l) => !page.has(c) && l.indexOf(c) === i), ground = look === "fisheye";
+      return [look, { page: list(page), street: list(street), phone: [asset("him-phone.bin"), ...(ground ? [asset("concrete-phone.avif")] : []), [...asset("trees-phone.webp"), "leaves"]], large: [asset("him.bin"), ...(ground ? [asset("concrete.avif")] : []), [...asset("trees.webp"), "leaves"]] }]; }));
+    return html.replace("{}/* what the build called them */", JSON.stringify(made));
+  } }
 };
 
 // In local dev there's no Worker, so the dev server answers for it
@@ -59,19 +78,21 @@ const preview = {
     if (existsSync(`${out}/home.html`)) renameSync(`${out}/home.html`, `${out}/index.html`);
     for (const other of ["downloads", "install.sh", "poster.jpg", "share.jpg"]) rmSync(`${out}/${other}`, { recursive: true, force: true }); // Terry's, the archived page's, and one for link previews
     if (existsSync("preview-media")) cpSync("preview-media", out, { recursive: true });
-    const rider = readFileSync(`${out}/skate/rider.glb`); // not every host will serve a .glb, and every host serves .json
-    writeFileSync(`${out}/skate/rider.json`, JSON.stringify({ size: rider.length, glb: rider.toString("base64") }));
-    rmSync(`${out}/skate/rider.glb`);
+    for (const f of readdirSync(`${out}/assets`).filter((f) => f.endsWith(".bin"))) { // not every host will serve a .bin, and every host serves .json
+      writeFileSync(`${out}/assets/${f.replace(/bin$/, "json")}`, JSON.stringify({ gz: readFileSync(`${out}/assets/${f}`).toString("base64") }));
+      rmSync(`${out}/assets/${f}`);
+    }
   }
 };
 
 export default defineConfig(({ mode }) => ({
   base: mode === "preview" ? "./" : "/",
-  plugins: mode === "preview" ? [plain, preview] : [plain, worker],
+  plugins: mode === "preview" ? [first, plain, preview] : [first, plain, files, worker],
   build: {
     target: "es2022",
     cssTarget: ["chrome111", "safari16.4", "firefox114"],
     chunkSizeWarningLimit: 900,
+    modulePreload: { polyfill: false },
     outDir: mode === "preview" ? "dist-preview" : "dist",
     rollupOptions: {
       input: mode === "preview" ? { home: resolve(import.meta.dirname, "home.html") } : {

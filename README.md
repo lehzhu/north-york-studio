@@ -2,7 +2,7 @@
 
 The homepage is a skater who never stops. He rolls down the left of the screen through an endless North York, in whatever weather and light Toronto has that minute, doing the same trick over and over as cones, rails and ramps keep coming, like a platform game. Point at a project on the right and he changes trick. Click it and it opens, over the street.
 
-He isn't animated by hand. Every push, flip and grind was performed in [North York Skate](https://skate.parallai.com) by its physics, written down sixty times a second, and is played back here. So a first visit downloads under 2 MB, with no physics engine in it. His board is one of Skate's own designs, picked at random when you arrive and kept until you close the tab, whatever he does and whichever version you get. `?board=koi` asks for one. The film it replaces was 135 MB.
+He isn't animated by hand. Every push, flip and grind was performed in [North York Skate](https://skate.parallai.com) by its physics, written down sixty times a second, and is played back here. So there's no physics engine to download: a first visit is about half a megabyte on a phone, and under one on a computer. His board is one of Skate's own designs, picked at random when you arrive and kept until you close the tab, whatever he does and whichever version you get. `?board=koi` asks for one. The film it replaces was 135 MB.
 
 ## Two versions that take turns
 
@@ -12,6 +12,18 @@ He isn't animated by hand. Every push, flip and grind was performed in [North Yo
 | `#fisheye` | A filmer's lens standing on a typed page, with the list round it. The lens is a real object (`lens.js`): cut metal, a rubber focusing ring, and a front glass that bulges, with the picture in it and a window reflected across it. It turns to follow the cursor, and the ring's red dot comes round to the name you point at. The half circle turns everything the other way round, silver lens and all, and it stays that way next time. Point at the top of the lens to read what the trick's called |
 
 Your first visit is a coin toss, and every visit after that gets the other one, so a reload always swaps them. A few lines in `home.html` decide, before anything's drawn, and only that version is downloaded. Adding the name to the address (`/#fisheye`) asks for one.
+
+## While it's loading
+
+The names come first. They're up, in their own lettering, and can be pressed, long before there's a skater, and nothing on the page moves when he arrives.
+
+1. **The HTML** has the street in it, out of focus: six pictures of a few hundred bytes each (`site/first/`), for each version by day and by night. So there's never an empty page. It also sends for everything else at once, by the names the build gave it (`vite.config.mjs`).
+2. **The page**, about 25 KB. Each name on the sign has a typeface to itself, cut down to the letters in it (`tools/letters.py`), so they all travel inside the stylesheet.
+3. **The street and him.** three.js is most of it, so nothing above waits for it. A small screen, or a slow line, gets lighter files (`site/engine/files.js`). He comes with the two takes he starts with, and the other tricks follow once he's on screen.
+
+Getting the street ready never holds the page up for long (`show` in `site/engine/stage.js`): it's painted a surface at a time, and the shaders are all built side by side before anything's drawn, not one after another as each is first needed. It leaves marks (`nys …`) in the browser's performance timeline at every step.
+
+Everything the build makes has a fingerprint in its name, and the Worker tells browsers to keep it for good, so a second visit only asks for the HTML. A few seconds in, the page also fetches what the other version needs, since that's next.
 
 ## The weather
 
@@ -36,9 +48,10 @@ What a game saves while it's in the frame is kept separate from what it saves on
 ## Where things are
 
 - `site/content.js`: every project: its one word, its link and its trick. Both versions read this one list, and the build writes it into the HTML too, for search engines and anyone without JavaScript
+- `site/main.js`, `site/app.js`, `site/site.css`: what both versions share, without three.js
 - `site/engine/`: the skater and his course (`rider.js`), the light and the weather, the parallax, the sound, Skate's boards (`skate-decks.js`, a copy of the game's own file), and pieces of scenery
 - `site/versions/`: each version's world (`world.js`), page (`index.js`) and look (`style.css`)
-- `public/skate/`: the baked skater and takes, the concrete, and the trees
+- `site/skater/`: him and his takes, baked. `site/street/`: the concrete and the trees. `site/letters/`: the lettering. `site/first/`: the street out of focus
 - `archive/drone/`: the previous homepage, whole, with how to bring it back
 - `src/index.js`: the Worker. `northyorkstudio.com` (and `/curl` and the rest) → `home.html`, `/weather.json`, `/frames.json`; `terry.northyorkstudio.com` → `index.html`; HTTP and `www` redirect to `https://northyorkstudio.com`
 
@@ -81,16 +94,20 @@ The takes are listed in `tools/takes/takes.mjs`, as keys and mouse flicks. With 
 npm i --no-save playwright sharp meshoptimizer @gltf-transform/core @gltf-transform/functions @gltf-transform/extensions
 node tools/takes/record.mjs     # performs them, and says which came off
 node tools/takes/bake.mjs       # the skater, his shoes and the board
-node tools/takes/build.mjs      # cleans them up → public/skate/rider.glb and takes.json
+node tools/takes/build.mjs      # cleans them up → site/skater/: him, him for phones, the other tricks, and takes.json
 ```
 
 What the game writes down is right for the game, seen from behind. `polish.mjs` makes it hold up close to: wheels on the ground and square to the ramp, trucks locked on the ledge, deck on the rail, hands where each grab goes, nothing that jumps.
 
-`tools/trees` remakes the trees. `node tools/share.mjs` retakes the link-preview picture (`public/share.jpg`) with the dev server running on port 5180.
+`tools/trees` remakes the trees, and `node tools/street/build.mjs` the sizes they and the concrete are sent in. With the dev server running on port 5180, `node tools/first.mjs` retakes the street out of focus, and `node tools/share.mjs` the link-preview picture (`public/share.jpg`).
+
+## Changing a name
+
+They're in `site/content.js`. The lettering only has the letters it needs, so change the name in `tools/letters.py` too, and run that. Its first lines say what it needs.
 
 ## Credits
 
 - Weather: Environment and Climate Change Canada's [open data](https://api.weather.gc.ca)
 - Skater: "Man in T-Shirt and Jeans" from [Grab3D](https://grab3d.com/models/characters/man-in-t-shirt/), CC0
 - Concrete: Concrete Floor 02 from [Poly Haven](https://polyhaven.com/a/concrete_floor_02), CC0
-- Fonts: National Park, Archivo and the sign's lettering, all from Google Fonts under the SIL Open Font License
+- Fonts: Archivo, Besley, Alfa Slab One, Grenze Gotisch, Overpass, Michroma, Anton, Racing Sans One and Young Serif, under the SIL Open Font License; Yellowtail and Special Elite, under Apache 2.0. All from Google Fonts, by way of [Fontsource](https://fontsource.org)

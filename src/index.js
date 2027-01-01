@@ -152,6 +152,11 @@ export default {
       }
     }
 
-    return env.ASSETS.fetch(request);
+    const asset = await env.ASSETS.fetch(request);
+    // The build puts a fingerprint in the name of everything under /assets/, so a file there never changes, and nobody has to ask for it twice
+    if (!pathname.startsWith("/assets/") || !(asset.ok || asset.status === 304)) return asset;
+    const kept = new Response(asset.body, asset);
+    kept.headers.set("cache-control", "public, max-age=31536000, immutable");
+    return kept;
   }
 };

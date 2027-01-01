@@ -1,5 +1,5 @@
 // The two tenants whose panels are pictures. Each is drawn upright, 512 wide and 2048 long, and laid on its side for the sign.
-import { dice } from '../../engine/kit.js';
+import { dice } from '../../engine/bits.js';
 const TAU = Math.PI * 2;
 const fill = (x, c, f) => { x.fillStyle = c; x.beginPath(); f(x); x.fill(); };
 const line = (x, c, w, f) => { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); f(x); x.stroke(); };
@@ -23,4 +23,10 @@ const DRAW = {
     x.restore(); for (const s of [0, 1]) poly(x, '#6d8199', s ? [[512, 1080], [486, 1110], [486, 1420], [512, 1470]] : [[0, 1080], [26, 1110], [26, 1420], [0, 1470]]); line(x, '#1d2b45', 10, () => x.roundRect(26, 26, 460, 1996, 230));
   },
 };
-export function panel(id) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 1024; c.height = 256; x.translate(0, 256); x.rotate(-Math.PI / 2); x.scale(0.5, 0.5); DRAW[id](x, dice(7)); return c.toDataURL('image/webp', 0.85); }
+// Each is drawn once, and everywhere it goes gets a copy. tiles: how many, one above another, for the seat map, which carries on past the
+// edges of its panel like wallpaper. Give an odd number, so there's one in the middle
+const drawn = {}, sheet = (height) => Object.assign(document.createElement('canvas'), { width: 1024, height, className: 'picture' });
+export function panel(id, tiles = id === 'wiz' ? 3 : 1) {
+  if (!drawn[id]) { const x = (drawn[id] = sheet(256)).getContext('2d'); x.translate(0, 256); x.rotate(-Math.PI / 2); x.scale(0.5, 0.5); DRAW[id](x, dice(7)); }
+  const c = sheet(256 * tiles), x = c.getContext('2d'); for (let i = 0; i < tiles; i++) x.drawImage(drawn[id], 0, 256 * i); return c;
+}

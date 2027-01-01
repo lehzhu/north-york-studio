@@ -5,6 +5,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import TAKES from '../skater/takes.json';
+import { HIM, TRICKS, open } from './files.js';
 
 const clamp = THREE.MathUtils.clamp, smooth = (w) => w * w * (3 - 2 * w), SHIRT = [87 / 255, 88 / 255, 92 / 255];
 const sample = (list, x) => { const i = clamp(x, 0, list.length - 1), a = Math.floor(i), b = Math.min(list.length - 1, a + 1); return list[a] + (list[b] - list[a]) * (i - a); };
@@ -12,18 +14,11 @@ const sample = (list, x) => { const i = clamp(x, 0, list.length - 1), a = Math.f
 const FIRST = 'kickflip', PUSH = 'push1'; // what he does until you choose, and what he does in between
 const FADE = 0.24, FRAME = 1 / 60, AHEAD = 3; // tricks laid out in front of him at any time
 
-export async function loadRider(base, progress = () => {}) {
-  const [gltf, takes] = await Promise.all([model(base, progress), fetch(`${base}takes.json`).then((r) => r.json())]);
-  for (const t of Object.values(takes)) plan(t);
-  return new Rider(gltf, takes);
-}
-async function model(base, progress) {
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  if (import.meta.env.MODE !== 'preview') return loader.loadAsync(`${base}rider.glb`, (e) => progress(e.loaded, e.total));
-  // the preview gets looked at in places that won't serve a .glb, so there the same bytes travel as text (see vite.config.mjs)
-  const { size, glb } = JSON.parse(await new THREE.FileLoader().loadAsync(`${base}rider.json`, (e) => progress(e.loaded, 1.24e6)));
-  const bytes = Uint8Array.from(atob(glb), (c) => c.charCodeAt(0)); if (bytes.length !== size) throw new Error('rider.json is cut short');
-  return loader.parseAsync(bytes.buffer, '');
+// He comes in two parts. First himself, and the two takes he starts with, which is all it takes to put him on the street. Then the
+// other tricks: rest is a promise of those. Ask him for one before it's here, and he does it as soon as it is
+export function loadRider(progress) { // takes: what he can do, known at once. here: a promise of him
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), part = async (url, tell) => loader.parseAsync(await open(url, tell), ''), takes = structuredClone(TAKES); for (const t of Object.values(takes)) plan(t);
+  return { takes, here: part(HIM, progress).then((gltf) => { const him = new Rider(gltf, takes); him.rest = async () => him.learn((await part(TRICKS)).animations); return him; }) };
 }
 
 // What the loop needs to know about a take. All times are seconds into it.
@@ -55,7 +50,7 @@ class Rider {
     // he was recorded rolling along z with his chest to +x: turn him to roll along +x, chest to the camera
     this.group = new THREE.Group(); this.group.rotation.y = Math.PI / 2; this.group.scale.x = -1; this.group.add(this.root);
     this.mixer = new THREE.AnimationMixer(this.root); this.actions = {};
-    for (const clip of gltf.animations) this.actions[clip.name] = [clip, clip.clone()].map((c) => { const a = this.mixer.clipAction(c); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; return a; }); // two of each, so a take can blend into itself
+    this.learn(gltf.animations);
     this.parts = {}; this.root.traverse((o) => { this.parts[o.name] = o; if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
     this.tee = { value: new THREE.Color('#e9e7e1') };
     const body = this.root.getObjectByProperty('isSkinnedMesh', true); this.body = body; body.material.onBeforeCompile = (s) => this.#dressed(s);
@@ -63,6 +58,7 @@ class Rider {
     this.live = []; this.v = 0; this.spin = 0; this.doing = FIRST; this.wait = null; this.count = 0; this.rep = 0; this.course = []; this.place = null; this.on = { trick() {}, done() {} };
     this.#start(PUSH, 0);
   }
+  learn(clips) { for (const clip of clips) this.actions[clip.name] = [clip, clip.clone()].map((c) => { const a = this.mixer.clipAction(c); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; return a; }); } // two of each, so a take can blend into itself
   // the scan's T-shirt is one flat grey, marked in the picture's alpha: any colour you like
   #dressed(s) {
     s.uniforms.tee = this.tee; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 tee;').replace('#include <map_fragment>', `#include <map_fragment>
@@ -93,6 +89,7 @@ class Rider {
     if (at === null) this.rep++; this.count++; this.#lay(); this.on.trick(name, this.count);
   }
   #change() {
+    if (!this.actions[this.wait.name]) return false; // he hasn't been sent that one yet
     const { name, patience } = this.wait, now = this.now, next = this.takes[name], same = next.kind === now.take.kind && next.kind !== 'rail' && next.kind !== null; let at = null;
     if (now.trick) { if (now.t > now.take.stand && now.t < now.take.free) { if (patience || !same || now.t > now.take.hold[0] - 0.08) return false; at = Math.max(next.from, (now.t * next.hold[0]) / now.take.hold[0]); } else if (patience && now.t < now.take.done + 9) return false; } else if (now.t > (patience ? 0 : FOOTDOWN) && now.t < now.done - 0.02) return false;
     this.wait = null; if (this.takes[this.doing].kind !== next.kind || next.kind === 'rail') for (const o of this.course) if (o.x > 0) o.going = true; this.doing = name; this.count = 0; this.#start(name, at === null ? 0.28 : 0.16, at); return true;
@@ -100,6 +97,7 @@ class Rider {
 
   // The middle of a trick, for a picture that doesn't move. He does it from the start, all at once
   pose(name) {
+    if (!this.actions[name]) name = FIRST;
     const { air, grind } = this.takes[name], [a, b] = (grind ?? air)?.[0] ?? [1.2, 1.2]; for (const o of this.course.splice(0)) { o.object.removeFromParent(); o.spare.push(o.object); } for (const l of this.live.splice(0)) l.action.stop();
     this.doing = name; this.wait = null; this.v = 0; this.#start(name, 0); for (let i = 0; i < 400 && this.now.t < (a + b) / 2; i++) this.update(FRAME);
   }
