@@ -3,10 +3,9 @@
 // get the speed back, the trick again. It says how far he rolled, so the world goes past at exactly the speed his foot is pushing
 // it, and it lays the course ahead: whatever he does the trick on, arriving over and over, just when he needs it.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import TAKES from '../skater/takes.json';
 import { HIM, TRICKS, open } from './files.js';
+import { glb } from './glb.js';
 
 const clamp = THREE.MathUtils.clamp, smooth = (w) => w * w * (3 - 2 * w), SHIRT = [87 / 255, 88 / 255, 92 / 255];
 const sample = (list, x) => { const i = clamp(x, 0, list.length - 1), a = Math.floor(i), b = Math.min(list.length - 1, a + 1); return list[a] + (list[b] - list[a]) * (i - a); };
@@ -17,7 +16,7 @@ const FADE = 0.24, FRAME = 1 / 60, AHEAD = 3; // tricks laid out in front of him
 // He comes in two parts. First himself, and the two takes he starts with, which is all it takes to put him on the street. Then the
 // other tricks: rest is a promise of those. Ask him for one before it's here, and he does it as soon as it is
 export function loadRider(progress) { // takes: what he can do, known at once. here: a promise of him
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), part = async (url, tell) => loader.parseAsync(await open(url, tell), ''), takes = structuredClone(TAKES); for (const t of Object.values(takes)) plan(t);
+  const part = async (url, tell) => glb(await open(url, tell)), takes = structuredClone(TAKES); for (const t of Object.values(takes)) plan(t);
   return { takes, here: part(HIM, progress).then((gltf) => { const him = new Rider(gltf, takes); him.rest = async () => him.learn((await part(TRICKS)).animations); return him; }) };
 }
 
