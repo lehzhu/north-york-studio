@@ -45,6 +45,28 @@ const whole = {
     writeFileSync(`${out}/home.html`, html.replace(/\s*<script type="module"[^>]*src="[^"]*"[^>]*><\/script>|\s*<link rel="(?:stylesheet|modulepreload)"[^>]*>/g, "").replace("</body>", () => `  <style>${styles}</style>\n    <script type="module">${code}</script>\n  </body>`));
   }
 };
+// three.js, from its source, without what isn't used here: headsets, glass and oil and velvet, a dozen kinds of material, pictures of the whole
+// sky. The build it comes as can't be taken apart. Only for the real build: in dev it's whole
+const SHADERS = /three\/src\/renderers\/shaders\//, GONE = new RegExp(`/(${["ShaderLib/(backgroundCube|background|cube|equirect|linedashed|meshmatcap|meshnormal|meshphong|meshtoon|shadow|sprite|distanceRGBA|vsm)", "ShaderChunk/(transmission_(pars_)?fragment|iridescence_(pars_)?fragment|clearcoat_\\w+|emissivemap_\\w+|displacementmap_\\w+|gradientmap_\\w+|lightmap_\\w+|specularmap_pars_fragment|alphahash_\\w+|alphamap_\\w+|aomap_\\w+|batching_\\w+|clipping_planes_\\w+|logdepthbuf_\\w+|morph\\w+|lights_(phong|toon)_\\w+|envmap_(fragment|pars_fragment|pars_vertex|vertex))"].join("|")})\\.glsl\\.js$`);
+const STUBS = {
+  "renderers/webxr/WebXRManager.js": "class WebXRManager { enabled = false; isPresenting = false; cameraAutoUpdate = false; addEventListener() {} removeEventListener() {} setAnimationLoop() {} dispose() {} getEnvironmentBlendMode() {} } export { WebXRManager };",
+  "renderers/webgl/WebGLUniformsGroups.js": "function WebGLUniformsGroups() { return { bind() {}, update() {}, dispose() {} }; } export { WebGLUniformsGroups };",
+  "renderers/webgl/WebGLMorphtargets.js": "function WebGLMorphtargets() { return { update() {} }; } export { WebGLMorphtargets };",
+  "renderers/webgl/WebGLCubeMaps.js": "function WebGLCubeMaps() { return { get: (t) => t, dispose() {} }; } export { WebGLCubeMaps };",
+};
+// Every piece of shader that's left out has to come to nothing here anyway. This says what it would have come to, given what this site does use
+const IN_USE = new Set("USE_ENVMAP ENVMAP_TYPE_CUBE_UV STANDARD USE_MAP USE_UV USE_BUMPMAP USE_ROUGHNESSMAP USE_INSTANCING USE_INSTANCING_COLOR USE_SKINNING USE_COLOR DOUBLE_SIDED FLIP_SIDED USE_SHADOWMAP USE_ALPHATEST ALPHA_TO_COVERAGE USE_SIZEATTENUATION OPAQUE TONE_MAPPING".split(" "));
+const amounts = (text) => {
+  const on = [true], left = [], is = (q) => new Function(`return !!(${q.replace(/defined\s*\(?\s*(\w+)\s*\)?/g, (_, n) => IN_USE.has(n)).replace(/\b[A-Z]\w+/g, "0")})`)();
+  for (const line of text.replace(/\/\*[^]*?\*\/|\/\/.*$/gm, "").split("\n")) { const q = line.trim(), [, word, rest] = q.match(/^#(ifdef|ifndef|if|elif|else|endif)\b\s*(.*)$/) ?? []; if (!word) { if (q && on.every(Boolean)) left.push(q); } else if (word === "endif") on.pop(); else if (word === "else") on.push(!on.pop()); else if (word === "elif") on.push(!on.pop() && is(rest)); else on.push(word === "if" ? is(rest) : IN_USE.has(rest) === (word === "ifdef")); } return left;
+};
+const trimmed = {
+  name: "nys-trimmed", apply: "build", enforce: "pre",
+  config: () => ({ resolve: { alias: [{ find: /^three$/, replacement: resolve(import.meta.dirname, "node_modules/three/src/Three.js") }] } }),
+  load(id) { const stub = Object.keys(STUBS).find((f) => id.endsWith(`three/src/${f}`)); if (stub) return STUBS[stub]; if (!SHADERS.test(id) || !GONE.test(id)) return null; if (id.includes("ShaderLib")) return 'export const vertex = "", fragment = "";';
+    const left = /envmap|phong|toon|gradient/.test(id) ? [] : amounts(readFileSync(id, "utf8").match(/`([^]*)`/)[1]); if (left.length) throw new Error(`three.js needs ${id.split("/").pop()} after all: ${left[0]}`); return 'export default "";'; }, // (those four are for materials that aren't here, or don't reflect)
+  transform(code, id) { if (!SHADERS.test(id) || !id.endsWith(".glsl.js") || GONE.test(id)) return null; return code.replace(/\/\* glsl \*\/\s*`([^]*?)`/g, (_, text) => `\`${text.replace(/\/\*[^]*?\*\//g, "").replace(/[ \t]*\/\/.*$/gm, "").replace(/^[ \t]+|[ \t]+$/gm, "").replace(/\n{2,}/g, "\n")}\``); } // no comments and no margins, as in the build it comes as
+};
 // Packed as small as they'll go, once, here. Left to itself Cloudflare packs them as they're asked for, in a hurry, and they come out a
 // quarter bigger. The Worker sends these instead (src/index.js)
 const packed = {
@@ -98,7 +120,7 @@ const preview = {
 
 export default defineConfig(({ mode, command }) => ({
   base: mode === "preview" ? "./" : "/",
-  plugins: mode === "preview" ? [first, plain, preview] : [first, plain, whole, packed, worker],
+  plugins: mode === "preview" ? [first, plain, preview] : [first, plain, trimmed, whole, packed, worker],
   define: { __NYS_FILES__: command === "build" && mode !== "preview" ? '"%nys-files%"' : "null" },
   build: {
     target: "es2022",

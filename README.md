@@ -18,7 +18,7 @@ Your first visit is a coin toss, and every visit after that gets the other one, 
 The names come first. They're up, in their own lettering, and can be pressed, long before there's a skater, and nothing on the page moves when he arrives.
 
 1. **The HTML** is the whole page, as far as the names: its code, its styles and its lettering are written into it by the build (`vite.config.mjs`), so there's nothing else to wait for. Each name on the sign has a typeface to itself, cut down to the letters in it (`tools/letters.py`). At the top of it is the street, out of focus: six pictures of a few hundred bytes each (`site/first/`), for each version by day and by night. So there's never an empty page.
-2. **The street's code** is next, and it's most of the download, because three.js is in it. Nothing above needs it, and the build stops if something starts to.
+2. **The street's code** is next, and it's most of the download, because three.js is in it. Nothing above needs it, and the build stops if something starts to. What three.js can do that isn't done here is left out (`trimmed` in `vite.config.mjs`), and the build stops if that ever includes something that is. If it doesn't arrive, the page tries once more.
 3. **Him and the ground** come while the street's being built. A small screen, or a slow line, gets lighter ones (`site/engine/files.js`). He brings the two takes he starts with, and the other tricks follow once he's on screen.
 4. **Everything else waits** until he is: which projects can open inside the page (unless someone goes for one sooner), the weather menu's lettering, and what the other version needs, since that's next. None of the projects are loaded until one's opened.
 

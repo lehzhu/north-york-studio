@@ -9,7 +9,7 @@ import fisheye from './versions/fisheye/index.js';
 // with what does: the build checks.
 const site = document.getElementById('site'), canvas = document.getElementById('world'), root = document.documentElement.dataset, base = new URL('./', document.baseURI).href, look = { 'blue-hour': blueHour, fisheye }[root.look];
 // The song is the drone film's, in a file of its own
-const app = createApp({ base, canvas, smooth: root.look === 'fisheye', music: [[`${base}media/music.mp3`, 'audio/mpeg']] }); if (import.meta.env.DEV) window.app = app; addEventListener('hashchange', () => location.reload());
+const app = createApp({ base, canvas, smooth: root.look === 'fisheye', music: [[`${base}media/music.mp3`, 'audio/mpeg']] }); if (import.meta.env.DEV || import.meta.env.MODE === 'test') window.app = app; /* for trying things on it */ addEventListener('hashchange', () => location.reload());
 for (const [what, gone] of [['webglcontextlost', true], ['webglcontextrestored', false]]) canvas.addEventListener(what, () => site.classList.toggle('flat', gone)); // the browser can take the picture away when it's short of memory
 
 // What each street is made of, by the names the build gave it: { code, rest }. Its code is sent for at once, all together, and only then him
@@ -32,4 +32,7 @@ const over = inside(app, page, built); if (first) await over.arrive(first); // s
 
 try {
   await app.show(look.world, built); done(); requestAnimationFrame(() => requestAnimationFrame(() => { site.classList.remove('changing'); setTimeout(() => site.classList.add('there'), 800); })); setTimeout(() => { over.ask(); next(); }, 2500);
-} catch (e) { console.warn('no picture, just the page:', e); over.ask(); site.classList.add('flat'); site.classList.remove('changing'); }
+} catch (e) { console.warn('no picture, just the page:', e); over.ask(); site.classList.add('flat'); site.classList.remove('changing'); again(e); }
+// Something didn't arrive: the line dropped, or a new version went up just as this one was coming. So once more from the top, and the same one
+// again, unless someone's already busy with it. (No 3D at all is a different sort of error, and nothing would change)
+function again(e) { try { if (!(e instanceof TypeError) || app.pointed || app.picked || asked() || sessionStorage.getItem('nys-again')) return; sessionStorage.setItem('nys-again', '1'); setTimeout(() => { if (app.pointed || asked()) return; localStorage.setItem('nys-look', look.id === 'fisheye' ? 'blue-hour' : 'fisheye'); location.reload(); }, 3000); } catch { /* a private window: then it stays as it is */ } }
